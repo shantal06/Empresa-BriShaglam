@@ -69,6 +69,10 @@ const attempts = new Map();
 const boss = { username: 'jefe', name: 'Jefe', role: 'boss' };
 const deriveSecret = (value, salt) => scryptSync(value, salt, 64).toString('hex');
 const bossSessionKey = token => hash(token + ':' + password);
+function validStaffIdentifier(value) {
+  return /^[a-z0-9][a-z0-9._-]{2,63}$/.test(value) ||
+    (value.length <= 254 && /^[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(value));
+}
 const validStaffPassword = value => typeof value === 'string' && value.trim().length >= 12 && value.length <= 128;
 const matches = (left, right) => timingSafeEqual(Buffer.from(left, 'hex'), Buffer.from(right, 'hex'));
 
@@ -212,8 +216,8 @@ createServer(async (req, res) => {
           const username = typeof input.username === 'string' ? input.username.trim().toLowerCase() : '';
           const name = clean(input.name, 80);
           const { role, password: staffPassword } = input;
-          if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(username) || username === 'jefe' || !name || !['admin', 'seller', 'delivery'].includes(role)) {
-            fail('Revisa el nombre, el usuario y el rol.');
+          if (!validStaffIdentifier(username) || username === 'jefe' || username === bossEmail || !name || !['admin', 'seller', 'delivery'].includes(role)) {
+            fail('Revisa el nombre, el correo o usuario y el rol.');
           }
           if (!validStaffPassword(staffPassword)) {
             fail('La contraseña debe tener entre 12 y 128 caracteres.');
@@ -224,11 +228,11 @@ createServer(async (req, res) => {
           if (!created.changes) fail('Ese usuario ya existe.', 409);
           return json({ ok: true }, 201);
         }
-        const staffPath = path.match(/^\/api\/admin\/staff\/([a-z0-9._-]+)$/);
+        const staffPath = path.match(/^\/api\/admin\/staff\/((?:[a-z0-9._@+-]|%40|%2b)+)$/i);
         if (method === 'PUT' && staffPath) {
           const { password: newPassword } = await body(req);
           if (!validStaffPassword(newPassword)) fail('La contraseña debe tener entre 12 y 128 caracteres.');
-          const username = staffPath[1];
+          const username = decodeURIComponent(staffPath[1]).toLowerCase();
           const salt = randomBytes(16).toString('hex');
           const secret = deriveSecret(newPassword, salt);
           db.exec('BEGIN IMMEDIATE');
@@ -247,7 +251,7 @@ createServer(async (req, res) => {
         if (method === 'PATCH' && staffPath) {
           const { active } = await body(req);
           if (typeof active !== 'boolean') fail('Selecciona un estado válido.');
-          const username = staffPath[1];
+          const username = decodeURIComponent(staffPath[1]).toLowerCase();
           db.exec('BEGIN IMMEDIATE');
           try {
             if (!db.prepare('UPDATE staff SET active = ? WHERE username = ?').run(Number(active), username).changes) fail('Cuenta no encontrada.', 404);

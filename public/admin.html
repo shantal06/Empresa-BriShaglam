@@ -86,7 +86,7 @@
 <section id="staff-panel" class="surface orders" hidden>
 <h2>Personal</h2>
 <form id="staff-form">
-<div class="fields"><label>Nombre <input name="name" maxlength="80" required></label><label>Usuario <input name="username" minlength="3" maxlength="64" pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]+" required></label></div>
+<div class="fields"><label>Nombre <input name="name" maxlength="80" required></label><label>Correo o usuario <input name="username" autocomplete="off" minlength="3" maxlength="254" required></label></div>
 <div class="fields"><label>Rol <select name="role"><option value="admin">Administrador</option><option value="seller">Vendedor</option><option value="delivery">Delivery</option></select></label><label>Contraseña inicial <input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" required></label></div>
 <button class="button">Crear cuenta</button>
 </form>
