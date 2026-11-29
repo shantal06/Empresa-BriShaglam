@@ -25,6 +25,10 @@ db.exec(`
 
 db.exec('BEGIN IMMEDIATE');
 try {
+  const productColumns = db.prepare('PRAGMA table_info(products)').all();
+  if (!productColumns.some(column => column.name === 'brand')) db.exec("ALTER TABLE products ADD COLUMN brand TEXT NOT NULL DEFAULT ''");
+  if (!productColumns.some(column => column.name === 'model')) db.exec("ALTER TABLE products ADD COLUMN model TEXT NOT NULL DEFAULT ''");
+  if (!productColumns.some(column => column.name === 'published')) db.exec('ALTER TABLE products ADD COLUMN published INTEGER NOT NULL DEFAULT 1');
   const orderColumns = db.prepare('PRAGMA table_info(orders)').all();
   if (!orderColumns.some(column => column.name === 'customer_id')) db.exec('ALTER TABLE orders ADD COLUMN customer_id INTEGER');
   if (!orderColumns.some(column => column.name === 'delivered_at')) db.exec('ALTER TABLE orders ADD COLUMN delivered_at TEXT');
@@ -48,14 +52,14 @@ try {
   throw error;
 }
 
-const categories = ['Boxes', 'Maquillaje', 'Cuidado personal', 'Accesorios'];
+const categories = ['Boxes', 'Maquillaje', 'Perfumes', 'Cuidado personal', 'Accesorios'];
 const statuses = ['Recibido', 'En preparación', 'Listo para envío', 'Enviado', 'Entregado'];
 const password = process.env.ADMIN_PASSWORD;
 const bossEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 if (password && (password.length < 12 || password.length > 128)) throw new Error('ADMIN_PASSWORD debe tener entre 12 y 128 caracteres.');
 const hash = value => createHash('sha256').update(value).digest('hex');
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
-const products = () => db.prepare('SELECT * FROM products ORDER BY id DESC').all();
+const products = () => db.prepare('SELECT * FROM products WHERE published = 1 ORDER BY id DESC').all();
 const clean = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const integer = (value, max) => Number.isSafeInteger(value) && value >= 0 && value <= max;
 const secure = process.env.SECURE_COOKIES === '1' ? '; Secure' : '';
@@ -92,7 +96,7 @@ function createOrder(input, customerId) {
   db.exec('BEGIN IMMEDIATE');
   try {
     for (const [productId, quantity] of quantities) {
-      const product = db.prepare('SELECT * FROM products WHERE id = ?').get(productId);
+      const product = db.prepare('SELECT * FROM products WHERE id = ? AND published = 1').get(productId);
       if (!product || quantity > product.stock || quantity > 99) fail(`Revisa el stock de ${product?.name || 'un producto del carrito'}.`, 409);
       db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(quantity, productId);
       items.push({ name: product.name, price: product.price, quantity });
@@ -285,6 +289,18 @@ createServer(async (req, res) => {
         return json({ ok: true });
       }
       const product = path.match(/^\/api\/admin\/products\/(\d+)$/);
+      if (method === 'GET' && path === '/api/admin/products') {
+        if (!['boss', 'admin'].includes(user.role)) fail('Tu cuenta no puede consultar el inventario.', 403);
+        return json(db.prepare('SELECT * FROM products ORDER BY id DESC').all());
+      }
+      if (method === 'PATCH' && product) {
+        if (!['boss', 'admin'].includes(user.role)) fail('Tu cuenta no puede editar el inventario.', 403);
+        const { published } = await body(req);
+        if (typeof published !== 'boolean') fail('Selecciona un estado de publicación válido.');
+        const result = db.prepare('UPDATE products SET published = ? WHERE id = ?').run(Number(published), Number(product[1]));
+        if (!result.changes) fail('Producto no encontrado.', 404);
+        return json({ ok: true });
+      }
       if ((method === 'POST' && path === '/api/admin/products') || (method === 'PUT' && product)) {
         if (!['boss', 'admin'].includes(user.role)) fail('Tu cuenta no puede editar el inventario.', 403);
         const input = await body(req);
@@ -296,9 +312,11 @@ createServer(async (req, res) => {
         if (image && !URL.canParse(image)) fail('Ingresa una URL válida para la foto.');
         if (image && new URL(image).protocol !== 'https:') fail('La foto debe usar HTTPS.');
         const fields = [name, category, description, price, stock, image];
+        const brand = input.brand === undefined ? null : clean(input.brand, 80);
+        const model = input.model === undefined ? null : clean(input.model, 80);
         if (product) {
-          if (!db.prepare('UPDATE products SET name=?, category=?, description=?, price=?, stock=?, image=? WHERE id=?').run(...fields, Number(product[1])).changes) fail('Producto no encontrado.', 404);
-        } else db.prepare('INSERT INTO products(name, category, description, price, stock, image) VALUES (?, ?, ?, ?, ?, ?)').run(...fields);
+          if (!db.prepare('UPDATE products SET name=?, category=?, description=?, price=?, stock=?, image=?, brand=COALESCE(?, brand), model=COALESCE(?, model) WHERE id=?').run(...fields, brand, model, Number(product[1])).changes) fail('Producto no encontrado.', 404);
+        } else db.prepare('INSERT INTO products(name, category, description, price, stock, image, brand, model) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(...fields, brand ?? '', model ?? '');
         return json({ ok: true });
       }
     }

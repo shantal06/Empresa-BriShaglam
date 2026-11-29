@@ -113,7 +113,7 @@ form:not([method=dialog]){display:grid;gap:14px}label{display:grid;gap:5px;font-
 .hero-link { text-decoration: underline; text-underline-offset: .22em; }
 .collections { padding-top: 1rem; }
 .collections h2, .store-shipping h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
-.collection-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin-top: 1rem; }
+.collection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: .8rem; margin-top: 1rem; }
 .collection-grid a {
   display: grid;
   align-content: start;

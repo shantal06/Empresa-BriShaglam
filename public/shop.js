@@ -16,7 +16,7 @@ try {
   const previous = JSON.parse(localStorage.getItem('brisha-bolsa'));
   if (previous && typeof previous === 'object' && !Array.isArray(previous)) cart = previous;
 } catch {}
-const categories = ['Todo', 'Boxes', 'Maquillaje', 'Cuidado personal', 'Accesorios'];
+const categories = ['Todo', 'Boxes', 'Maquillaje', 'Perfumes', 'Cuidado personal', 'Accesorios'];
 const dialog = get('carrito');
 const checkout = get('checkout');
 const status = get('cart-status');
@@ -36,7 +36,7 @@ function renderCatalog() {
   const search = normalize(searchInput.value.trim());
   filterButtons.forEach(button => button.setAttribute('aria-pressed', String(button.textContent === category)));
   const matches = catalog.filter(product => (category === 'Todo' || product.category === category) &&
-    normalize([product.name, product.category, product.description].join(' ')).includes(search));
+    normalize([product.name, product.category, product.brand, product.model, product.description].join(' ')).includes(search));
   const sort = sortInput.value;
   if (sort === 'low') matches.sort((a, b) => a.price - b.price);
   if (sort === 'high') matches.sort((a, b) => b.price - a.price);
@@ -70,7 +70,11 @@ function renderCatalog() {
       if (!dialog.open) dialog.showModal();
     });
     controls.append(node('strong', money(product.price)), button);
-    copy.append(node('span', product.category, 'meta'), node('h3', product.name), node('p', product.description), controls);
+    copy.append(node('span', product.category, 'meta'), node('h3', product.name));
+    const specification = [product.brand, product.model].filter(Boolean).join(' · ');
+    if (specification) copy.append(node('p', specification, 'meta'));
+    if (product.description) copy.append(node('p', product.description));
+    copy.append(controls);
     card.append(copy);
     return card;
   }));
@@ -126,6 +130,8 @@ async function loadCatalog() {
     const response = await fetch('/api/products');
     if (!response.ok) throw new Error('No pudimos cargar el catálogo.');
     catalog = await response.json();
+    const available = new Set(catalog.map(product => String(product.id)));
+    for (const id of Object.keys(cart)) if (!available.has(id)) delete cart[id];
     catalogState = 'ready';
     renderCart();
   } catch {

@@ -197,7 +197,7 @@ async function loadStaff() {
 async function load() {
   const user = await request('admin/me');
   const canManageInventory = ['boss', 'admin'].includes(user.role);
-  const [orders, products] = await Promise.all([request('admin/orders'), canManageInventory ? request('products') : []]);
+  const [orders, products] = await Promise.all([request('admin/orders'), canManageInventory ? request('admin/products') : []]);
   get('staff-session').textContent = user.name + ' · ' + roleNames[user.role];
   for (const button of navigation) {
     const section = button.dataset.section;
@@ -213,17 +213,29 @@ async function load() {
   get('inventory').replaceChildren(...products.map(product => {
     const row = node('div', '', 'row');
     const title = node('div', '');
-    title.append(node('strong', product.name), node('p', money(product.price) + ' · Stock ' + product.stock, 'meta'));
+    title.append(node('strong', product.name), node('p', [product.brand, product.model, money(product.price), 'Stock ' + product.stock, product.published ? 'Publicado' : 'Oculto'].filter(Boolean).join(' · '), 'meta'));
     const button = node('button', 'Editar', 'quiet');
     button.onclick = () => {
       editing = product.id;
       get('product-title').textContent = 'Editar producto';
       get('cancel-product-edit').hidden = false;
-      for (const key of ['name', 'description', 'category', 'stock', 'image']) form.elements[key].value = product[key];
+      for (const key of ['name', 'description', 'category', 'stock', 'image', 'brand', 'model']) form.elements[key].value = product[key];
       form.elements.price.value = (product.price / 100).toFixed(2);
       form.elements.name.focus();
     };
-    row.append(title, button);
+    const visibility = node('button', product.published ? 'Quitar del catálogo' : 'Volver a publicar', 'quiet');
+    visibility.onclick = async () => {
+      visibility.disabled = true;
+      try {
+        await request('admin/products/' + product.id, 'PATCH', { published: !product.published });
+        await load();
+        status.textContent = product.published ? 'Producto retirado del catálogo.' : 'Producto publicado.';
+      } catch (error) { status.textContent = error.message; }
+      finally { visibility.disabled = false; }
+    };
+    const actions = node('div', '', 'account-options');
+    actions.append(button, visibility);
+    row.append(title, actions);
     return row;
   }));
   if (!products.length) get('inventory').append(node('p', 'Aún no hay productos.'));

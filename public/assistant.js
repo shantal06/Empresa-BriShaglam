@@ -13,7 +13,8 @@ const guides = [
   { label: 'Abrir mi bolsa', terms: /carrito|bolsa|subtotal/, answer: 'En Mi bolsa puedes revisar tus productos, ajustar cantidades y ver el subtotal.', action: 'Abrir mi bolsa', cart: true },
   { label: 'Consultar envíos', terms: /envio|delivery|provincia|entrega|recojo/, answer: 'Hacemos envíos a nivel nacional en Perú. Después de registrar tu pedido, coordinaremos contigo la entrega.', action: 'Ver información de envíos', target: 'envios' },
   { label: 'Ver maquillaje', terms: /maquillaje|labial|rubor|base/, answer: 'La categoría Maquillaje reúne los productos disponibles para tu rutina.', action: 'Ir a Maquillaje', category: 'Maquillaje' },
-  { label: 'Cuidado personal', terms: /cuidado|perfume|mascarilla/, answer: 'Aquí puedes ver los productos disponibles de cuidado personal.', action: 'Ver cuidado personal', category: 'Cuidado personal' },
+  { label: 'Ver perfumes', terms: /perfume|fragancia|colonia/, answer: 'En Perfumes puedes consultar las fragancias publicadas, sus marcas y modelos.', action: 'Ir a Perfumes', category: 'Perfumes' },
+  { label: 'Cuidado personal', terms: /cuidado|mascarilla/, answer: 'Aquí puedes ver los productos disponibles de cuidado personal.', action: 'Ver cuidado personal', category: 'Cuidado personal' },
   { label: 'Ver accesorios', terms: /accesorio|esponja|brocha/, answer: 'Consulta los accesorios disponibles y sus precios.', action: 'Ir a Accesorios', category: 'Accesorios' }
 ];
 
