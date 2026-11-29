@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Panel | Brisha Glam</title><link rel="stylesheet" href="/styles.css"><script type="module" src="/admin.js"></script><script type="module" src="/password-visibility.js"></script></head>
-<body><header class="top"><div class="shell nav"><a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Brisha Glam" width="64" height="64"></a><a href="/">Ver tienda ↗</a></div></header>
+<body class="staff-page"><header class="top"><div class="shell nav"><a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Brisha Glam" width="64" height="64"></a><a href="/">Ver tienda ↗</a></div></header>
 <main class="shell panel"><div class="catalog-head"><h1>Acceso del personal</h1><button id="logout" class="quiet" hidden>Cerrar sesión</button></div><p role="status" id="status"></p>
 <form id="login" class="surface narrow" hidden><label>Correo o usuario <input name="username" autocomplete="username" maxlength="254" required></label><label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label><button class="button">Ingresar</button></form>
 <details id="staff-recovery" class="surface narrow orders" hidden>
@@ -13,7 +13,7 @@
 <div id="admin" hidden>
 <div class="dashboard-layout">
 <aside class="dashboard-sidebar">
-<p id="staff-session"></p>
+<a class="staff-brand" href="/"><img src="/logo.webp" alt="" width="52" height="52"> Brisha Glam</a><p id="staff-session"></p>
 <nav aria-label="Secciones del panel">
 <button type="button" data-section="summary">Dashboard</button>
 <button type="button" data-section="inventory">Inventario</button>
@@ -25,9 +25,17 @@
 </aside>
 <div class="dashboard-content">
 <section id="summary-panel" hidden>
-<h2>Dashboard</h2>
+<header class="staff-welcome"><h2>Dashboard de Brisha Glam</h2><p>Ventas, inventario y pedidos</p></header>
+<div class="staff-summary-actions"><button class="quiet" id="dashboard-refresh" type="button">Actualizar datos</button></div>
+<div id="dashboard-sales-metrics" class="dashboard-metrics staff-sales-metrics" hidden>
+<section class="surface"><h3>Ventas del día</h3><strong id="dashboard-sales-day">—</strong></section>
+<section class="surface"><h3>Ventas del mes</h3><strong id="dashboard-sales-month">—</strong></section>
+<section class="surface"><h3>Ticket promedio del mes</h3><strong id="dashboard-ticket">—</strong></section>
+<section class="surface"><h3>Canal líder del mes</h3><strong id="dashboard-channel">—</strong></section>
+</div>
 <div class="dashboard-metrics">
 <section class="surface"><h3>Pedidos</h3><strong id="total-orders">0</strong></section>
+<section class="surface"><h3>Pedidos pendientes</h3><strong id="dashboard-pending">0</strong></section>
 <section class="surface"><h3>Productos</h3><strong id="total-products">0</strong></section>
 <section class="surface"><h3>Unidades en stock</h3><strong id="total-stock">0</strong></section>
 </div>

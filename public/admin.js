@@ -19,7 +19,10 @@ function selectSection(section) {
   if (section === 'sales') {
     loadSales().catch(error => { status.textContent = error.message; });
   }
-  if (section === 'summary' && !get('dashboard-power-bi').hidden) loadPowerBi();
+  if (section === 'summary' && !get('dashboard-power-bi').hidden) {
+    loadPowerBi();
+    loadDashboardSales().catch(error => { status.textContent = error.message; });
+  }
   for (const button of navigation) {
     const selected = button.dataset.section === section;
     get(button.dataset.section + '-panel').hidden = !selected;
@@ -31,6 +34,7 @@ for (const button of navigation) button.onclick = () => selectSection(button.dat
 
 function renderSummary(orders, products) {
   get('total-orders').textContent = orders.length;
+  get('dashboard-pending').textContent = orders.filter(order => order.status !== 'Entregado').length;
   get('total-products').textContent = products.length;
   get('total-stock').textContent = products.reduce((sum, product) => sum + product.stock, 0);
   const chart = get('order-chart');
@@ -189,6 +193,34 @@ powerBiForm.onsubmit = async event => {
   finally { button.disabled = false; }
 };
 
+async function loadDashboardSales() {
+  const rows = await request('admin/sales');
+  if (get('dashboard-power-bi').hidden || activeSection !== 'summary') return;
+
+  const today = limaToday();
+  const month = rows.filter(row => row.sold_on.startsWith(today.slice(0, 7)));
+  const daily = month.filter(row => row.sold_on === today);
+  const total = month.reduce((sum, row) => sum + row.total, 0);
+  const channels = new Map();
+  for (const row of month) channels.set(row.channel, (channels.get(row.channel) || 0) + row.total);
+  const highest = Math.max(0, ...channels.values());
+  const leaders = [...channels].filter(([, amount]) => amount === highest).map(([channel]) => channel);
+  get('dashboard-sales-day').textContent = money(daily.reduce((sum, row) => sum + row.total, 0));
+  get('dashboard-sales-month').textContent = money(total);
+  get('dashboard-ticket').textContent = money(month.length ? total / month.length : 0);
+  get('dashboard-channel').textContent = leaders.join(' · ') || 'Sin ventas';
+}
+
+get('dashboard-refresh').onclick = async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    status.textContent = '';
+    await load();
+  } catch (error) { status.textContent = error.message; }
+  finally { button.disabled = false; }
+};
+
 async function loadSales() {
   sales = await request('admin/sales');
   salesForm.elements.date.max = limaToday();
@@ -270,6 +302,7 @@ async function load() {
     activeSection = canManageInventory ? 'summary' : 'orders';
   }
   get('dashboard-power-bi').hidden = user.role !== 'boss';
+  get('dashboard-sales-metrics').hidden = user.role !== 'boss';
   selectSection(activeSection);
   if (canManageInventory) renderSummary(orders, products);
   if (user.role === 'boss') await loadStaff();

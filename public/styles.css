@@ -185,3 +185,24 @@ form:not([method=dialog]){display:grid;gap:14px}label{display:grid;gap:5px;font-
   border: 1px solid var(--line);
   border-radius: .75rem;
 }
+
+.staff-page { background: #fcf7f9; }
+.staff-page .panel { width: min(1440px, calc(100% - 40px)); }
+.staff-page .dashboard-sidebar { background: linear-gradient(155deg, #622342, #381525); padding: 1.15rem; }
+.staff-brand { display: flex; align-items: center; gap: .65rem; font: 1.35rem var(--serif); margin-bottom: 1rem; }
+.staff-brand img { border-radius: 50%; }
+.staff-welcome { background: linear-gradient(125deg, #43172f, #762e51); color: #fff5f9; padding: clamp(1.1rem, 3vw, 2rem); border-radius: 1rem; }
+.staff-welcome h2 { margin-bottom: .3rem; }
+.staff-welcome p { margin: 0; }
+.staff-summary-actions { display: flex; justify-content: flex-end; margin-block: 1rem; }
+#summary-panel .dashboard-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#summary-panel .dashboard-metrics .surface { border-top: 3px solid #b05d83; box-shadow: 0 4px 12px #54213a0a; }
+#summary-panel .dashboard-metrics strong { display: block; overflow-wrap: anywhere; font-size: clamp(1.15rem, 2vw, 1.75rem); }
+.staff-sales-metrics { margin-bottom: .75rem; }
+@media (max-width: 950px) {
+  #summary-panel .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .staff-page .panel { width: calc(100% - 24px); }
+  #summary-panel .dashboard-metrics .surface { padding: .75rem; }
+}
