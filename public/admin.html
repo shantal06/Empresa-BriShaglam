@@ -5,18 +5,37 @@
 <main class="shell panel"><div class="catalog-head"><h1>Acceso del personal</h1><button id="logout" class="quiet" hidden>Cerrar sesión</button></div><p role="status" id="status"></p>
 <form id="login" class="surface narrow" hidden><label>Usuario <input name="username" autocomplete="username" required></label><label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label><button class="button">Ingresar</button></form>
 <div id="admin" hidden>
-<p id="staff-session" class="meta"></p>
+<div class="dashboard-layout">
+<aside class="dashboard-sidebar">
+<p id="staff-session"></p>
+<nav aria-label="Secciones del panel">
+<button type="button" data-section="summary">Resumen</button>
+<button type="button" data-section="inventory">Inventario</button>
+<button type="button" data-section="orders">Pedidos</button>
+<button type="button" data-section="staff">Personal</button>
+</nav>
+</aside>
+<div class="dashboard-content">
+<section id="summary-panel" hidden>
+<h2>Resumen de la tienda</h2>
+<div class="dashboard-metrics">
+<section class="surface"><h3>Pedidos</h3><strong id="total-orders">0</strong></section>
+<section class="surface"><h3>Productos</h3><strong id="total-products">0</strong></section>
+<section class="surface"><h3>Unidades en stock</h3><strong id="total-stock">0</strong></section>
+</div>
+<section class="surface dashboard-chart"><h3>Pedidos por estado</h3><div id="order-chart"></div></section>
+</section>
 <section id="staff-panel" class="surface orders" hidden>
 <h2>Personal</h2>
 <form id="staff-form">
-<div class="fields"><label>Nombre <input name="name" maxlength="80" required></label><label>Usuario <input name="username" minlength="3" maxlength="64" pattern="[a-zA-Z0-9][a-zA-Z0-9._-]+" required></label></div>
+<div class="fields"><label>Nombre <input name="name" maxlength="80" required></label><label>Usuario <input name="username" minlength="3" maxlength="64" pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]+" required></label></div>
 <div class="fields"><label>Rol <select name="role"><option value="admin">Administrador</option><option value="seller">Vendedor</option></select></label><label>Contraseña inicial <input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" required></label></div>
 <button class="button">Crear cuenta</button>
 </form>
 <div id="staff-list"></div>
 </section>
-<div id="inventory-panel" class="admin-grid"><section class="surface"><h2 id="product-title">Nuevo producto</h2>
+<div id="inventory-panel" class="admin-grid" hidden><section class="surface"><h2 id="product-title">Nuevo producto</h2>
 <form id="product"><label>Nombre <input name="name" maxlength="90" required></label><label>Categoría <select name="category"><option>Boxes</option><option>Maquillaje</option><option>Cuidado personal</option><option>Accesorios</option></select></label><label>Descripción <textarea name="description" maxlength="400" rows="3"></textarea></label><div class="fields"><label>Precio en soles <input name="price" type="number" min="0.01" max="10000" step="0.01" required></label><label>Stock <input name="stock" type="number" min="0" max="100000" required></label></div><label>URL de la foto <input name="image" type="url" placeholder="https://" maxlength="1000"></label><div class="fields"><button class="button">Guardar producto</button><button id="reset" type="button" class="quiet" hidden>Cancelar</button></div></form></section>
 <section class="surface"><h2>Inventario</h2><div id="inventory"></div></section></div>
-<section class="surface orders"><h2>Pedidos</h2><div id="orders"></div></section>
-</div></main></body></html>
+<section id="orders-panel" class="surface orders" hidden><h2>Pedidos</h2><div id="orders"></div></section>
+</div></div></div></main></body></html>

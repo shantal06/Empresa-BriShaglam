@@ -18,3 +18,7 @@ Los pedidos guardan el nombre y celular de la clienta, el detalle del carrito y 
 ## Alojamiento
 
 El servidor usa Node.js y SQLite. Configura `ADMIN_PASSWORD` como variable privada, `SECURE_COOKIES=1` detrás de HTTPS y `DATA_DIR` en un disco persistente. Ejecuta `npm start`. El servidor respeta la variable `PORT`. Usa una sola instancia con acceso al disco y respalda periódicamente la base de datos. Por defecto, los datos locales quedan en `data/brisha.sqlite`.
+
+## Cuentas de clientes
+
+En la tienda, **Mi cuenta** permite registrarse e iniciar sesión. Al registrarse la clienta recibe un código privado de recuperación que debe guardar. En **Olvidé mi contraseña**, puede usar el correo y ese código para elegir una contraseña nueva; el sistema le entrega un código nuevo y cierra las sesiones anteriores.

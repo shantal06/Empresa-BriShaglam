@@ -4,6 +4,41 @@ const form = get('product');
 const status = get('status');
 const staffForm = get('staff-form');
 const roleNames = { boss: 'Jefe', admin: 'Administrador', seller: 'Vendedor' };
+const navigation = [...document.querySelectorAll('[data-section]')];
+const orderStates = ['Recibido', 'En preparación', 'Enviado', 'Entregado'];
+let activeSection;
+function selectSection(section) {
+  activeSection = section;
+  for (const button of navigation) {
+    const selected = button.dataset.section === section;
+    get(button.dataset.section + '-panel').hidden = !selected;
+    if (selected) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+}
+for (const button of navigation) button.onclick = () => selectSection(button.dataset.section);
+
+function renderSummary(orders, products) {
+  get('total-orders').textContent = orders.length;
+  get('total-products').textContent = products.length;
+  get('total-stock').textContent = products.reduce((sum, product) => sum + product.stock, 0);
+  const chart = get('order-chart');
+  chart.replaceChildren();
+  if (!orders.length) {
+    chart.append(node('p', 'Los pedidos aparecerán aquí cuando se registren.'));
+    return;
+  }
+  for (const state of orderStates) {
+    const count = orders.filter(order => order.status === state).length;
+    const label = node('label', state + ' · ' + count, 'dashboard-bar');
+    const meter = document.createElement('progress');
+    meter.max = orders.length;
+    meter.value = count;
+    label.append(meter);
+    chart.append(label);
+  }
+}
+
 let editing = null;
 const money = cents => new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(cents / 100);
 
@@ -29,6 +64,7 @@ function showPanel(active) {
   get('admin').hidden = !active;
   get('logout').hidden = !active;
   if (!active) {
+    activeSection = undefined;
     get('orders').replaceChildren();
     get('staff-list').replaceChildren();
     staffForm.reset();
@@ -68,8 +104,15 @@ async function load() {
   const canManageInventory = user.role !== 'seller';
   const [orders, products] = await Promise.all([request('admin/orders'), canManageInventory ? request('products') : []]);
   get('staff-session').textContent = user.name + ' · ' + roleNames[user.role];
-  get('staff-panel').hidden = user.role !== 'boss';
-  get('inventory-panel').hidden = !canManageInventory;
+  for (const button of navigation) {
+    const section = button.dataset.section;
+    button.hidden = section === 'staff' ? user.role !== 'boss' : section !== 'orders' && !canManageInventory;
+  }
+  if (!navigation.some(button => !button.hidden && button.dataset.section === activeSection)) {
+    activeSection = canManageInventory ? 'summary' : 'orders';
+  }
+  selectSection(activeSection);
+  if (canManageInventory) renderSummary(orders, products);
   if (user.role === 'boss') await loadStaff();
   showPanel(true);
   get('inventory').replaceChildren(...products.map(product => {
@@ -97,13 +140,14 @@ async function load() {
     copy.append(node('strong', order.id + ' · ' + money(order.total)), node('p', order.name + ' · ' + order.contact), items);
     const label = node('label', 'Estado del pedido', 'order-state');
     const select = node('select', '');
-    select.append(...['Recibido', 'En preparación', 'Enviado', 'Entregado'].map(value => node('option', value)));
+    select.append(...orderStates.map(value => node('option', value)));
     select.value = order.status;
     select.onchange = async () => {
       select.disabled = true;
       try {
         await request('admin/orders/' + order.id, 'PATCH', { status: select.value });
         order.status = select.value;
+        if (canManageInventory) renderSummary(orders, products);
         status.textContent = 'Estado actualizado.';
       } catch (error) {
         select.value = order.status;

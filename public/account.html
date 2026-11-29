@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi cuenta | Brisha Glam</title><link rel="stylesheet" href="/styles.css">
+<script type="module" src="/account.js"></script>
+</head>
+<body>
+<header class="top"><div class="shell nav"><a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Brisha Glam" width="64" height="64"></a><a href="/">Volver a la tienda ↗</a></div></header>
+<main class="shell panel">
+<h1>Mi cuenta</h1>
+<p id="account-status" role="status"></p>
+<div id="account-guest">
+<nav class="account-options" aria-label="Acceso de clientes">
+<button class="quiet" type="button" data-account-view="login">Iniciar sesión</button>
+<button class="quiet" type="button" data-account-view="register">Crear cuenta</button>
+<button class="quiet" type="button" data-account-view="recover">Olvidé mi contraseña</button>
+</nav>
+<form class="surface narrow" id="login">
+<h2>Iniciar sesión</h2>
+<label>Correo <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+<label>Contraseña <input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+<button class="button">Ingresar</button>
+</form>
+<form class="surface narrow" id="register" hidden>
+<h2>Crear cuenta</h2>
+<label>Nombre <input name="name" autocomplete="name" maxlength="80" required></label>
+<label>Correo <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+<label>Contraseña <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+<p>Usa al menos 12 caracteres.</p>
+<button class="button">Crear mi cuenta</button>
+</form>
+<form class="surface narrow" id="recover" hidden>
+<h2>Recuperar contraseña</h2>
+<p>Usa el código de recuperación que guardaste al crear tu cuenta.</p>
+<label>Correo <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+<label>Código de recuperación <input name="code" autocomplete="off" spellcheck="false" maxlength="64" required></label>
+<label>Nueva contraseña <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+<button class="button">Cambiar contraseña</button>
+</form>
+</div>
+<section id="account-profile" class="surface narrow" hidden>
+<h2 id="account-name"></h2><p id="account-email"></p>
+<div id="recovery-card" hidden><h3>Guarda tu código de recuperación</h3><p>Lo necesitarás si olvidas tu contraseña. Este código se muestra una sola vez.</p><label>Código <input readonly id="recovery-code"></label><button class="quiet" id="copy-code" type="button">Copiar código</button></div>
+<p><a class="button" href="/#catalogo">Ir al catálogo</a></p>
+<button class="quiet" id="account-logout">Cerrar sesión</button>
+</section>
+</main>
+</body></html>
