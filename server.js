@@ -111,11 +111,34 @@ function createOrder(input, customerId) {
   }
 }
 
+function powerBiEmbedUrl(value) {
+  if (!value || !URL.canParse(value)) return null;
+  const url = new URL(value);
+  const reportId = url.searchParams.get('reportId') || '';
+  if (url.origin !== 'https://app.powerbi.com' || url.pathname !== '/reportEmbed' ||
+      url.username || url.password || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(reportId)) return null;
+  return url.href;
+}
+
+function salesRows() {
+  const web = db.prepare(`
+    SELECT 'Web' AS channel, total, date(COALESCE(delivered_at, created), '-5 hours') AS sold_on
+    FROM orders WHERE status = 'Entregado'
+  `).all();
+  const external = db.prepare('SELECT channel, total, sold_on FROM channel_sales').all();
+  return [...web, ...external].sort((a, b) => b.sold_on.localeCompare(a.sold_on));
+}
+
+const powerBiUrl = powerBiEmbedUrl(process.env.POWER_BI_EMBED_URL);
+if (process.env.POWER_BI_EMBED_URL && !powerBiUrl) {
+  console.warn('POWER_BI_EMBED_URL debe ser el enlace de inserción segura de Power BI.');
+}
+const contentPolicy = "default-src 'self'; img-src 'self' https:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const handleCustomer = createCustomerHandler(db, body, fail);
 const files = new Map([['/password-visibility.js', ['password-visibility.js', 'text/javascript']],['/cuenta', ['account.html', 'text/html']], ['/account.js', ['account.js', 'text/javascript']], ['/', ['index.html', 'text/html']], ['/admin', ['admin.html', 'text/html']], ['/styles.css', ['styles.css', 'text/css']], ['/shop.js', ['shop.js', 'text/javascript']], ['/admin.js', ['admin.js', 'text/javascript']], ['/hero.webp', ['hero.webp', 'image/webp']], ['/logo.webp', ['logo.webp', 'image/webp']], ['/assistant.js', ['assistant.js', 'text/javascript']]]);
 createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' https:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  res.setHeader('Content-Security-Policy', contentPolicy);
   const json = (data, status = 200) => {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(data));
@@ -125,6 +148,9 @@ createServer(async (req, res) => {
     const { method } = req;
     if (method === 'GET' && files.has(path)) {
       const [file, type] = files.get(path);
+      if (path === '/admin' && powerBiUrl) {
+        res.setHeader('Content-Security-Policy', contentPolicy + '; frame-src https://app.powerbi.com');
+      }
       let data;
       try { data = readFileSync(new URL(`./public/${file}`, import.meta.url)); } catch (error) { if (error.code === 'ENOENT') fail('Página no encontrada.', 404); throw error; }
       res.writeHead(200, { 'Content-Type': type.startsWith('text/') ? `${type}; charset=utf-8` : type });
@@ -242,16 +268,23 @@ createServer(async (req, res) => {
         if (user.role !== 'boss') fail('Solo jefatura puede consultar los clientes.', 403);
         return json(db.prepare('SELECT name, email, phone FROM customers ORDER BY id DESC').all());
       }
+      if (method === 'GET' && path === '/api/admin/power-bi') {
+        if (user.role !== 'boss') fail('Solo jefatura puede consultar Power BI.', 403);
+        return json({ url: powerBiUrl });
+      }
+      if (method === 'GET' && path === '/api/admin/sales.csv') {
+        if (user.role !== 'boss') fail('Solo jefatura puede exportar ventas.', 403);
+        const rows = salesRows().map(sale => [sale.sold_on, sale.channel, (sale.total / 100).toFixed(2)].join(','));
+        res.writeHead(200, {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="brisha-ventas.csv"',
+          'Cache-Control': 'no-store'
+        });
+        return res.end(['Fecha,Canal,ImportePEN', ...rows].join('\r\n') + '\r\n');
+      }
       if (path === '/api/admin/sales') {
         if (user.role !== 'boss') fail('Solo jefatura puede consultar y registrar ventas.', 403);
-        if (method === 'GET') {
-          const web = db.prepare(`
-            SELECT 'Web' AS channel, total, date(COALESCE(delivered_at, created), '-5 hours') AS sold_on
-            FROM orders WHERE status = 'Entregado'
-          `).all();
-          const external = db.prepare('SELECT channel, total, sold_on FROM channel_sales').all();
-          return json([...web, ...external].sort((a, b) => b.sold_on.localeCompare(a.sold_on)));
-        }
+        if (method === 'GET') return json(salesRows());
         if (method === 'POST') {
           const { channel, total, date } = await body(req);
           const parsed = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T00:00:00Z') : null;

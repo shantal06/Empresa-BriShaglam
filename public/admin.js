@@ -18,6 +18,7 @@ function selectSection(section) {
   }
   if (section === 'sales') {
     loadSales().catch(error => { status.textContent = error.message; });
+    loadPowerBi();
   }
   for (const button of navigation) {
     const selected = button.dataset.section === section;
@@ -77,6 +78,7 @@ function showPanel(active) {
   if (!active) {
     activeSection = undefined;
     sales = [];
+    clearPowerBi();
     salesForm.reset();
     renderSales();
     get('orders').replaceChildren();
@@ -124,6 +126,49 @@ function renderSales() {
     return row;
   }));
   if (!rows.length) history.append(node('p', 'Aún no hay ventas en este periodo.'));
+}
+
+const powerBiReport = get('power-bi-report');
+const powerBiStatus = get('power-bi-status');
+const powerBiOpen = get('power-bi-open');
+let powerBiRequest = 0;
+
+function clearPowerBi() {
+  powerBiRequest++;
+  powerBiReport.replaceChildren();
+  powerBiOpen.hidden = true;
+  powerBiOpen.removeAttribute('href');
+  powerBiStatus.textContent = '';
+}
+
+async function loadPowerBi() {
+  if (!powerBiOpen.hidden) return;
+  const requestId = ++powerBiRequest;
+  powerBiStatus.textContent = 'Cargando configuración de Power BI…';
+  try {
+    const { url } = await request('admin/power-bi');
+    if (requestId !== powerBiRequest) return;
+    if (!url) {
+      powerBiStatus.textContent = 'Configura el enlace privado del informe para verlo aquí. Puedes descargar las ventas para crear tu informe en Power BI.';
+      return;
+    }
+    powerBiOpen.href = url;
+    powerBiOpen.hidden = false;
+    if (window.location.protocol !== 'https:') {
+      powerBiStatus.textContent = 'Usa Abrir Power BI para verlo desde esta dirección local. La vista dentro del panel requiere HTTPS.';
+      return;
+    }
+    const frame = document.createElement('iframe');
+    frame.title = 'Informe de ventas de Brisha Glam en Power BI';
+    frame.src = url;
+    frame.loading = 'lazy';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    powerBiReport.replaceChildren(frame);
+    powerBiStatus.textContent = 'Inicia sesión en Microsoft si Power BI lo solicita.';
+  } catch (error) {
+    if (requestId === powerBiRequest) powerBiStatus.textContent = error.message;
+  }
 }
 
 async function loadSales() {

@@ -34,3 +34,17 @@ En la tienda, **Mi cuenta** permite registrarse con nombre, correo y celular per
 El Dashboard muestra inventario y estados de pedidos. Jefatura tiene un apartado separado de Reportes de ventas con filtros por periodo, líder por importe y registro manual de ventas de TikTok, WhatsApp e Instagram. El canal Web se calcula con los pedidos entregados. Los registros manuales de ventas externas se usan para los reportes y no descuentan inventario.
 
 Jefatura puede consultar las cuentas registradas desde Clientes. Los pedidos realizados con sesión iniciada se vinculan a la cuenta y su estado se consulta en Mi cuenta → Mis pedidos.
+
+
+## Power BI
+
+En **Reportes de ventas → Power BI** puedes descargar `brisha-ventas.csv`. Incluye fecha, canal e importe en soles y omite los datos personales. Importa el CSV desde **Obtener datos → Texto/CSV** en Power BI Desktop. Usa coma como separador, fecha ISO para Fecha e importe decimal con punto para ImportePEN. Puedes graficar el importe por fecha y canal, y añadir filtros de fecha o canal. Para actualizar un informe basado en este CSV, reemplaza el archivo con una nueva descarga y actualiza el modelo en Power BI.
+
+En Power BI Service, abre el informe publicado en tu área de trabajo y elige **Archivo → Insertar informe → Sitio web o portal**. Copia el enlace seguro de `app.powerbi.com/reportEmbed`. Configúralo en la terminal de Brisha Glam y reinicia el servidor.
+
+```powershell
+$env:POWER_BI_EMBED_URL = Read-Host "Pega el enlace de inserción segura de Power BI"
+npm start
+```
+
+El informe se muestra dentro de Reportes de ventas cuando el panel se sirve por HTTPS. En la dirección local HTTP, usa **Abrir Power BI**. Microsoft valida la sesión y los permisos del informe. Usa el enlace privado de inserción.

@@ -55,6 +55,15 @@
 <button class="button">Guardar venta</button>
 </form>
 </section>
+<section class="surface orders power-bi">
+<h3>Power BI</h3>
+<p id="power-bi-status" role="status"></p>
+<div class="power-bi-actions">
+<a class="quiet" href="/api/admin/sales.csv">Descargar ventas CSV</a>
+<a class="quiet" id="power-bi-open" target="_blank" rel="noopener noreferrer" hidden>Abrir Power BI ↗</a>
+</div>
+<div id="power-bi-report"></div>
+</section>
 <section class="surface orders"><h3>Detalle de ventas</h3><div id="sales-history"></div></section>
 </section>
 <section id="customers-panel" class="surface" hidden><h2>Clientes registrados</h2><div id="customer-list"></div></section>
