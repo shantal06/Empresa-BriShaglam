@@ -18,8 +18,8 @@ function selectSection(section) {
   }
   if (section === 'sales') {
     loadSales().catch(error => { status.textContent = error.message; });
-    loadPowerBi();
   }
+  if (section === 'summary' && !get('dashboard-power-bi').hidden) loadPowerBi();
   for (const button of navigation) {
     const selected = button.dataset.section === section;
     get(button.dataset.section + '-panel').hidden = !selected;
@@ -78,6 +78,7 @@ function showPanel(active) {
   if (!active) {
     activeSection = undefined;
     sales = [];
+    get('dashboard-power-bi').hidden = true;
     clearPowerBi();
     salesForm.reset();
     renderSales();
@@ -268,6 +269,7 @@ async function load() {
   if (!navigation.some(button => !button.hidden && button.dataset.section === activeSection)) {
     activeSection = canManageInventory ? 'summary' : 'orders';
   }
+  get('dashboard-power-bi').hidden = user.role !== 'boss';
   selectSection(activeSection);
   if (canManageInventory) renderSummary(orders, products);
   if (user.role === 'boss') await loadStaff();
