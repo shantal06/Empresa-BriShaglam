@@ -10,10 +10,10 @@ form:not([method=dialog]){display:grid;gap:14px}label{display:grid;gap:5px;font-
 
 .brand-logo {
   display: block;
-  width: 64px;
-  height: 64px;
+  width: clamp(64px, 12vw, 84px);
+  height: auto;
   object-fit: contain;
-  border-radius: 8px;
+  border-radius: 50%;
 }
 #staff-panel { margin-bottom: 1rem; }
 #staff-list { margin-top: 1rem; }
