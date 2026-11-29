@@ -7,17 +7,18 @@ Tienda de maquillaje y boxes. La tienda y el panel funcionan en español y los p
 Instala Node.js 24 o superior. Desde la carpeta del proyecto, en PowerShell:
 
 ```powershell
+$env:ADMIN_EMAIL = Read-Host "Ingresa tu correo para acceder como jefe"
 $env:ADMIN_PASSWORD = Read-Host "Elige una contraseña de administración de al menos 12 caracteres"
 npm start
 ```
 
-Abre http://localhost:3000 para ver la tienda y http://localhost:3000/admin para administrar productos y pedidos. Ingresa con el usuario `jefe` y la contraseña que elegiste. Desde Personal puedes crear y desactivar cuentas individuales con el rol Administrador o Vendedor. El administrador gestiona inventario y pedidos, y el vendedor consulta y actualiza pedidos. Registra tus productos reales con precio, stock y, si tienes una, una URL HTTPS de la foto.
+Abre http://localhost:3000 para ver la tienda y http://localhost:3000/admin para administrar productos y pedidos. Ingresa con el correo configurado en `ADMIN_EMAIL` y la contraseña que elegiste. Si no configuras el correo, el acceso usa `jefe`. Desde Personal puedes crear y desactivar cuentas individuales con el rol Administrador o Vendedor. El administrador gestiona inventario y pedidos, y el vendedor consulta y actualiza pedidos. Registra tus productos reales con precio, stock y, si tienes una, una URL HTTPS de la foto.
 
 Los pedidos guardan el nombre y celular de la clienta, el detalle del carrito y el subtotal. El stock se actualiza al registrar el pedido. Coordina el envío y el pago directamente con la clienta.
 
 ## Alojamiento
 
-El servidor usa Node.js y SQLite. Configura `ADMIN_PASSWORD` como variable privada, `SECURE_COOKIES=1` detrás de HTTPS y `DATA_DIR` en un disco persistente. Ejecuta `npm start`. El servidor respeta la variable `PORT`. Usa una sola instancia con acceso al disco y respalda periódicamente la base de datos. Por defecto, los datos locales quedan en `data/brisha.sqlite`.
+El servidor usa Node.js y SQLite. Configura `ADMIN_EMAIL` y `ADMIN_PASSWORD` como variables privadas, `SECURE_COOKIES=1` detrás de HTTPS y `DATA_DIR` en un disco persistente. Ejecuta `npm start`. El servidor respeta la variable `PORT`. Usa una sola instancia con acceso al disco y respalda periódicamente la base de datos. Por defecto, los datos locales quedan en `data/brisha.sqlite`.
 
 ## Cuentas de clientes
 

@@ -22,6 +22,7 @@ db.exec(`
 const categories = ['Boxes', 'Maquillaje', 'Cuidado personal', 'Accesorios'];
 const statuses = ['Recibido', 'En preparación', 'Enviado', 'Entregado'];
 const password = process.env.ADMIN_PASSWORD;
+const bossEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 if (password && password.length < 12) throw new Error('ADMIN_PASSWORD debe tener al menos 12 caracteres.');
 const hash = value => createHash('sha256').update(value).digest('hex');
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
@@ -104,11 +105,13 @@ createServer(async (req, res) => {
       const address = req.socket.remoteAddress;
       const attempt = attempts.get(address) || { count: 0, until: now + 600000 };
       if (attempt.count >= 10) fail('Demasiados intentos. Intenta más tarde.', 429);
-      const username = clean(input.username, 64).toLowerCase() || 'jefe';
+      const identifier = clean(input.username, 254).toLowerCase();
+      const isBoss = bossEmail ? identifier === bossEmail : !identifier || identifier === 'jefe';
+      const username = isBoss ? 'jefe' : identifier;
       const supplied = typeof input.password === 'string' && input.password.length <= 128 ? input.password : '';
       const staff = db.prepare('SELECT * FROM staff WHERE username = ? AND active = 1').get(username);
-      if (username === 'jefe' && !password) fail('Configura ADMIN_PASSWORD para activar el acceso del jefe.', 503);
-      const valid = username === 'jefe'
+      if (isBoss && !password) fail('Configura ADMIN_PASSWORD para activar el acceso del jefe.', 503);
+      const valid = isBoss
         ? matches(hash(supplied), hash(password))
         : matches(deriveSecret(supplied, staff?.salt || 'unused-account'), staff?.secret || '0'.repeat(128)) && !!staff;
       if (!valid) {
