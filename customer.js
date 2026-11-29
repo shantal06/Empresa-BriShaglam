@@ -12,6 +12,19 @@ function accountPhone(input) {
 }
 const sessionAge = 86400;
 
+function sessionToken(req) {
+  return req.headers.cookie?.match(/(?:^|;\s*)brisha_customer=([a-f0-9]{64})(?:;|$)/)?.[1];
+}
+
+export function customerSession(db, req) {
+  const token = sessionToken(req);
+  return token && db.prepare(`
+    SELECT customers.id, customers.name, customers.email, customers.phone
+    FROM customers JOIN customer_sessions ON customers.id = customer_sessions.customer_id
+    WHERE token = ? AND expires > ?
+  `).get(hash(token), Date.now());
+}
+
 export function createCustomerHandler(db, body, fail) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS customers (
@@ -36,17 +49,12 @@ export function createCustomerHandler(db, body, fail) {
   const attempts = new Map();
   const byEmail = db.prepare('SELECT * FROM customers WHERE email = ?');
   const byPhone = db.prepare('SELECT * FROM customers WHERE phone = ?');
-  const bySession = db.prepare(`
-    SELECT customers.id, customers.name, customers.email, customers.phone
-    FROM customers JOIN customer_sessions ON customers.id = customer_sessions.customer_id
-    WHERE token = ? AND expires > ?
-  `);
   const secure = process.env.SECURE_COOKIES === '1' ? '; Secure' : '';
   function cookie(res, value, age) {
     res.setHeader('Set-Cookie', `brisha_customer=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secure}`);
   }
   function startSession(res, req, id, now) {
-    const oldToken = req.headers.cookie?.match(/(?:^|;\s*)brisha_customer=([a-f0-9]{64})(?:;|$)/)?.[1];
+    const oldToken = sessionToken(req);
     if (oldToken) db.prepare('DELETE FROM customer_sessions WHERE token = ?').run(hash(oldToken));
     const token = random();
     db.prepare('DELETE FROM customer_sessions WHERE expires <= ?').run(now);
@@ -56,9 +64,9 @@ export function createCustomerHandler(db, body, fail) {
 
   return async function handleCustomer(path, req, res, json) {
     const now = Date.now();
-    const token = req.headers.cookie?.match(/(?:^|;\s*)brisha_customer=([a-f0-9]{64})(?:;|$)/)?.[1];
+    const token = sessionToken(req);
     if (path === '/api/customer/me' && ['GET', 'PATCH'].includes(req.method)) {
-      const user = token && bySession.get(hash(token), now);
+      const user = customerSession(db, req);
       if (!user) fail('Inicia sesión.', 401);
       if (req.method === 'PATCH') {
         const input = await body(req);
@@ -69,6 +77,11 @@ export function createCustomerHandler(db, body, fail) {
         user.phone = phone;
       }
       return json({ name: user.name, email: user.email, phone: user.phone });
+    }
+    if (req.method === 'GET' && path === '/api/customer/orders') {
+      const user = customerSession(db, req);
+      if (!user) fail('Inicia sesión.', 401);
+      return json(db.prepare('SELECT id, total, status, created FROM orders WHERE customer_id = ? ORDER BY created DESC').all(user.id));
     }
     if (req.method === 'POST' && path === '/api/customer/logout') {
       if (token) db.prepare('DELETE FROM customer_sessions WHERE token = ?').run(hash(token));

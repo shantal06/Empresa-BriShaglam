@@ -1,4 +1,4 @@
-import { createCustomerHandler } from './customer.js';
+import { createCustomerHandler, customerSession } from './customer.js';
 import { createServer } from 'node:http';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -13,17 +13,46 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, price INTEGER NOT NULL, stock INTEGER NOT NULL, image TEXT NOT NULL DEFAULT '');
   CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, name TEXT NOT NULL, contact TEXT NOT NULL, items TEXT NOT NULL, total INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'Recibido', created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
   CREATE TABLE IF NOT EXISTS staff (
-    username TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin', 'seller')),
+    username TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin', 'seller', 'delivery')),
     salt TEXT NOT NULL, secret TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1
+  );
+  CREATE TABLE IF NOT EXISTS channel_sales (
+    id INTEGER PRIMARY KEY, channel TEXT NOT NULL CHECK(channel IN ('TikTok','WhatsApp','Instagram')),
+    total INTEGER NOT NULL CHECK(total > 0), sold_on TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS staff_sessions (token TEXT PRIMARY KEY, expires INTEGER NOT NULL, username TEXT NOT NULL);
 `);
 
+db.exec('BEGIN IMMEDIATE');
+try {
+  const orderColumns = db.prepare('PRAGMA table_info(orders)').all();
+  if (!orderColumns.some(column => column.name === 'customer_id')) db.exec('ALTER TABLE orders ADD COLUMN customer_id INTEGER');
+  if (!orderColumns.some(column => column.name === 'delivered_at')) db.exec('ALTER TABLE orders ADD COLUMN delivered_at TEXT');
+  db.exec('CREATE INDEX IF NOT EXISTS orders_customer ON orders(customer_id, created)');
+  const staffSchema = db.prepare("SELECT sql FROM sqlite_schema WHERE name = 'staff'").get().sql;
+  if (!staffSchema.includes("'delivery'")) {
+    db.exec(`
+      CREATE TABLE updated_staff (
+        username TEXT PRIMARY KEY, name TEXT NOT NULL,
+        role TEXT NOT NULL CHECK(role IN ('admin', 'seller', 'delivery')),
+        salt TEXT NOT NULL, secret TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1
+      );
+      INSERT INTO updated_staff SELECT username, name, role, salt, secret, active FROM staff;
+      DROP TABLE staff;
+      ALTER TABLE updated_staff RENAME TO staff;
+    `);
+  }
+  db.exec('COMMIT');
+} catch (error) {
+  db.exec('ROLLBACK');
+  throw error;
+}
+
 const categories = ['Boxes', 'Maquillaje', 'Cuidado personal', 'Accesorios'];
-const statuses = ['Recibido', 'En preparación', 'Enviado', 'Entregado'];
+const statuses = ['Recibido', 'En preparación', 'Listo para envío', 'Enviado', 'Entregado'];
 const password = process.env.ADMIN_PASSWORD;
 const bossEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-if (password && password.length < 12) throw new Error('ADMIN_PASSWORD debe tener al menos 12 caracteres.');
+if (password && (password.length < 12 || password.length > 128)) throw new Error('ADMIN_PASSWORD debe tener entre 12 y 128 caracteres.');
 const hash = value => createHash('sha256').update(value).digest('hex');
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
 const products = () => db.prepare('SELECT * FROM products ORDER BY id DESC').all();
@@ -34,6 +63,8 @@ const sessionCookie = (token, age) => `brisha=${token}; Path=/; HttpOnly; SameSi
 const attempts = new Map();
 const boss = { username: 'jefe', name: 'Jefe', role: 'boss' };
 const deriveSecret = (value, salt) => scryptSync(value, salt, 64).toString('hex');
+const bossSessionKey = token => hash(token + ':' + password);
+const validStaffPassword = value => typeof value === 'string' && value.trim().length >= 12 && value.length <= 128;
 const matches = (left, right) => timingSafeEqual(Buffer.from(left, 'hex'), Buffer.from(right, 'hex'));
 
 async function body(req) {
@@ -46,7 +77,7 @@ async function body(req) {
   try { return JSON.parse(raw) ?? {}; } catch { fail('Solicitud inválida.'); }
 }
 
-function createOrder(input) {
+function createOrder(input, customerId) {
   const name = clean(input.name, 80);
   const contact = clean(input.contact, 30);
   if (!name || !/^\+?[\d -]{7,24}$/.test(contact)) fail('Completa tu nombre y un teléfono válido.');
@@ -67,7 +98,7 @@ function createOrder(input) {
       items.push({ name: product.name, price: product.price, quantity });
     }
     const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    db.prepare('INSERT INTO orders(id, name, contact, items, total) VALUES (?, ?, ?, ?, ?)').run(id, name, contact, JSON.stringify(items), total);
+    db.prepare('INSERT INTO orders(id, name, contact, items, total, customer_id) VALUES (?, ?, ?, ?, ?, ?)').run(id, name, contact, JSON.stringify(items), total, customerId);
     db.exec('COMMIT');
     return { id, total };
   } catch (error) {
@@ -97,7 +128,10 @@ createServer(async (req, res) => {
     }
     if (path.startsWith('/api/customer/')) return await handleCustomer(path, req, res, json);
     if (method === 'GET' && path === '/api/products') return json(products());
-    if (method === 'POST' && path === '/api/orders') return json(createOrder(await body(req)), 201);
+    if (method === 'POST' && path === '/api/orders') {
+      const input = await body(req);
+      return json(createOrder(input, customerSession(db, req)?.id ?? null), 201);
+    }
     if (method === 'POST' && path === '/api/admin/login') {
       const input = await body(req);
       const now = Date.now();
@@ -122,13 +156,16 @@ createServer(async (req, res) => {
       attempts.delete(address);
       const token = randomBytes(32).toString('hex');
       db.prepare('DELETE FROM staff_sessions WHERE expires <= ?').run(now);
-      db.prepare('INSERT INTO staff_sessions VALUES (?, ?, ?)').run(hash(token), now + 28800000, username);
+      db.prepare('INSERT INTO staff_sessions VALUES (?, ?, ?)').run(isBoss ? bossSessionKey(token) : hash(token), now + 28800000, username);
       res.setHeader('Set-Cookie', sessionCookie(token, 28800));
       return json({ ok: true });
     }
     if (path.startsWith('/api/admin/')) {
       const token = req.headers.cookie?.match(/(?:^|;\s*)brisha=([a-f0-9]{64})(?:;|$)/)?.[1];
-      const session = token && db.prepare('SELECT username FROM staff_sessions WHERE token = ? AND expires > ?').get(hash(token), Date.now());
+      const session = token && db.prepare(`
+        SELECT token, username FROM staff_sessions WHERE expires > ?
+        AND ((username = 'jefe' AND token = ?) OR (username <> 'jefe' AND token = ?))
+      `).get(Date.now(), password ? bossSessionKey(token) : null, hash(token));
       const user = session?.username === 'jefe'
         ? password && boss
         : session && db.prepare('SELECT username, name, role FROM staff WHERE username = ? AND active = 1').get(session.username);
@@ -144,10 +181,10 @@ createServer(async (req, res) => {
           const username = typeof input.username === 'string' ? input.username.trim().toLowerCase() : '';
           const name = clean(input.name, 80);
           const { role, password: staffPassword } = input;
-          if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(username) || username === 'jefe' || !name || !['admin', 'seller'].includes(role)) {
+          if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(username) || username === 'jefe' || !name || !['admin', 'seller', 'delivery'].includes(role)) {
             fail('Revisa el nombre, el usuario y el rol.');
           }
-          if (typeof staffPassword !== 'string' || staffPassword.trim().length < 12 || staffPassword.length > 128) {
+          if (!validStaffPassword(staffPassword)) {
             fail('La contraseña debe tener entre 12 y 128 caracteres.');
           }
           const salt = randomBytes(16).toString('hex');
@@ -157,6 +194,25 @@ createServer(async (req, res) => {
           return json({ ok: true }, 201);
         }
         const staffPath = path.match(/^\/api\/admin\/staff\/([a-z0-9._-]+)$/);
+        if (method === 'PUT' && staffPath) {
+          const { password: newPassword } = await body(req);
+          if (!validStaffPassword(newPassword)) fail('La contraseña debe tener entre 12 y 128 caracteres.');
+          const username = staffPath[1];
+          const salt = randomBytes(16).toString('hex');
+          const secret = deriveSecret(newPassword, salt);
+          db.exec('BEGIN IMMEDIATE');
+          try {
+            if (!db.prepare('UPDATE staff SET salt = ?, secret = ? WHERE username = ?').run(salt, secret, username).changes) {
+              fail('Cuenta no encontrada.', 404);
+            }
+            db.prepare('DELETE FROM staff_sessions WHERE username = ?').run(username);
+            db.exec('COMMIT');
+          } catch (error) {
+            db.exec('ROLLBACK');
+            throw error;
+          }
+          return json({ ok: true });
+        }
         if (method === 'PATCH' && staffPath) {
           const { active } = await body(req);
           if (typeof active !== 'boolean') fail('Selecciona un estado válido.');
@@ -174,23 +230,63 @@ createServer(async (req, res) => {
         }
       }
       if (method === 'POST' && path === '/api/admin/logout') {
-        db.prepare('DELETE FROM staff_sessions WHERE token = ?').run(hash(token));
+        db.prepare('DELETE FROM staff_sessions WHERE token = ?').run(session.token);
         res.setHeader('Set-Cookie', sessionCookie('', 0));
         return json({ ok: true });
       }
+      if (method === 'GET' && path === '/api/admin/customers') {
+        if (user.role !== 'boss') fail('Solo jefatura puede consultar los clientes.', 403);
+        return json(db.prepare('SELECT name, email, phone FROM customers ORDER BY id DESC').all());
+      }
+      if (path === '/api/admin/sales') {
+        if (user.role !== 'boss') fail('Solo jefatura puede consultar y registrar ventas.', 403);
+        if (method === 'GET') {
+          const web = db.prepare(`
+            SELECT 'Web' AS channel, total, date(COALESCE(delivered_at, created), '-5 hours') AS sold_on
+            FROM orders WHERE status = 'Entregado'
+          `).all();
+          const external = db.prepare('SELECT channel, total, sold_on FROM channel_sales').all();
+          return json([...web, ...external].sort((a, b) => b.sold_on.localeCompare(a.sold_on)));
+        }
+        if (method === 'POST') {
+          const { channel, total, date } = await body(req);
+          const parsed = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T00:00:00Z') : null;
+          const today = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+          if (!['TikTok', 'WhatsApp', 'Instagram'].includes(channel) || !integer(total, 100000000) || !total ||
+              !parsed || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date || date > today) {
+            fail('Revisa el canal, importe y fecha de la venta.');
+          }
+          db.prepare('INSERT INTO channel_sales(channel,total,sold_on) VALUES (?,?,?)').run(channel,total,date);
+          return json({ ok: true }, 201);
+        }
+      }
       if (method === 'GET' && path === '/api/admin/orders') {
-        return json(db.prepare('SELECT * FROM orders ORDER BY created DESC').all().map(order => ({ ...order, items: JSON.parse(order.items) })));
+        const query = user.role === 'delivery'
+          ? "SELECT id, name, contact, items, total, status FROM orders WHERE status IN ('Listo para envío','Enviado','Entregado') ORDER BY created DESC"
+          : 'SELECT id, name, contact, items, total, status FROM orders ORDER BY created DESC';
+        return json(db.prepare(query).all().map(order => ({ ...order, items: JSON.parse(order.items) })));
       }
       const order = path.match(/^\/api\/admin\/orders\/([A-F0-9]{16})$/);
       if (method === 'PATCH' && order) {
         const { status } = await body(req);
         if (!statuses.includes(status)) fail('Estado inválido.');
-        if (!db.prepare('UPDATE orders SET status = ? WHERE id = ?').run(status, order[1]).changes) fail('Pedido no encontrado.', 404);
+        const current = db.prepare('SELECT status FROM orders WHERE id = ?').get(order[1]);
+        if (!current) fail('Pedido no encontrado.', 404);
+        if (user.role === 'delivery') {
+          const next = { 'Listo para envío': 'Enviado', Enviado: 'Entregado' }[current.status];
+          if (!next || status !== next) fail('Tu cuenta solo puede despachar o entregar pedidos listos.', 403);
+        }
+        const change = db.prepare(`
+          UPDATE orders SET status = ?,
+          delivered_at = CASE WHEN ? = 'Entregado' THEN COALESCE(delivered_at, CURRENT_TIMESTAMP) ELSE NULL END
+          WHERE id = ? AND status = ?
+        `).run(status, status, order[1], current.status);
+        if (!change.changes) fail('El pedido cambió. Actualiza la página.', 409);
         return json({ ok: true });
       }
       const product = path.match(/^\/api\/admin\/products\/(\d+)$/);
       if ((method === 'POST' && path === '/api/admin/products') || (method === 'PUT' && product)) {
-        if (user.role === 'seller') fail('Tu cuenta no puede editar el inventario.', 403);
+        if (!['boss', 'admin'].includes(user.role)) fail('Tu cuenta no puede editar el inventario.', 403);
         const input = await body(req);
         const name = clean(input.name, 90);
         const description = clean(input.description, 400);

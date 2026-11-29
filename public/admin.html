@@ -4,20 +4,28 @@
 <body><header class="top"><div class="shell nav"><a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Brisha Glam" width="64" height="64"></a><a href="/">Ver tienda ↗</a></div></header>
 <main class="shell panel"><div class="catalog-head"><h1>Acceso del personal</h1><button id="logout" class="quiet" hidden>Cerrar sesión</button></div><p role="status" id="status"></p>
 <form id="login" class="surface narrow" hidden><label>Correo o usuario <input name="username" autocomplete="username" maxlength="254" required></label><label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label><button class="button">Ingresar</button></form>
+<details id="staff-recovery" class="surface narrow orders" hidden>
+<summary>Olvidé mi contraseña</summary>
+<p><strong>Jefatura.</strong> En VS Code, detén la tienda con Ctrl + C. Ejecuta este comando, escribe una clave nueva de 12 a 128 caracteres cuando aparezca la pregunta y luego ejecuta <code>npm start</code>.</p>
+<p><code>$env:ADMIN_PASSWORD = Read-Host "Nueva contraseña" -MaskInput</code></p>
+<p><strong>Administración y ventas.</strong> Pide a la jefatura que cambie tu clave desde la sección Personal.</p>
+</details>
 <div id="admin" hidden>
 <div class="dashboard-layout">
 <aside class="dashboard-sidebar">
 <p id="staff-session"></p>
 <nav aria-label="Secciones del panel">
-<button type="button" data-section="summary">Resumen</button>
+<button type="button" data-section="summary">Dashboard</button>
 <button type="button" data-section="inventory">Inventario</button>
 <button type="button" data-section="orders">Pedidos</button>
+<button type="button" data-section="sales">Reportes de ventas</button>
+<button type="button" data-section="customers">Clientes</button>
 <button type="button" data-section="staff">Personal</button>
 </nav>
 </aside>
 <div class="dashboard-content">
 <section id="summary-panel" hidden>
-<h2>Resumen de la tienda</h2>
+<h2>Dashboard</h2>
 <div class="dashboard-metrics">
 <section class="surface"><h3>Pedidos</h3><strong id="total-orders">0</strong></section>
 <section class="surface"><h3>Productos</h3><strong id="total-products">0</strong></section>
@@ -25,17 +33,53 @@
 </div>
 <section class="surface dashboard-chart"><h3>Pedidos por estado</h3><div id="order-chart"></div></section>
 </section>
+<section id="sales-panel" hidden>
+<h2>Reportes de ventas</h2>
+<div class="surface">
+<label>Periodo <select id="sales-period"><option value="30">Últimos 30 días</option><option value="7">Últimos 7 días</option><option value="all">Todo el historial</option></select></label>
+<p>Las ventas web se cuentan cuando el pedido figura como Entregado. Los canales externos se registran aquí.</p>
+</div>
+<div class="dashboard-metrics orders">
+<section class="surface"><h3>Importe total</h3><strong id="sales-total">S/ 0.00</strong></section>
+<section class="surface"><h3>Ventas registradas</h3><strong id="sales-count">0</strong></section>
+<section class="surface"><h3>Mayor importe por canal</h3><strong id="sales-leading">Sin ventas</strong></section>
+</div>
+<section class="surface dashboard-chart">
+<h3>Comparativo por canal</h3><div id="sales-chart"></div>
+</section>
+<section class="surface orders">
+<h3>Registrar venta externa</h3>
+<form id="sales-form">
+<label>Canal <select name="channel" required><option value="">Selecciona un canal</option><option>TikTok</option><option>WhatsApp</option><option>Instagram</option></select></label>
+<div class="fields"><label>Importe en soles <input name="total" type="number" step="0.01" min="0.01" max="1000000" required></label><label>Fecha de la venta <input name="date" type="date" required></label></div>
+<button class="button">Guardar venta</button>
+</form>
+</section>
+<section class="surface orders"><h3>Detalle de ventas</h3><div id="sales-history"></div></section>
+</section>
+<section id="customers-panel" class="surface" hidden><h2>Clientes registrados</h2><div id="customer-list"></div></section>
 <section id="staff-panel" class="surface orders" hidden>
 <h2>Personal</h2>
 <form id="staff-form">
 <div class="fields"><label>Nombre <input name="name" maxlength="80" required></label><label>Usuario <input name="username" minlength="3" maxlength="64" pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]+" required></label></div>
-<div class="fields"><label>Rol <select name="role"><option value="admin">Administrador</option><option value="seller">Vendedor</option></select></label><label>Contraseña inicial <input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" required></label></div>
+<div class="fields"><label>Rol <select name="role"><option value="admin">Administrador</option><option value="seller">Vendedor</option><option value="delivery">Delivery</option></select></label><label>Contraseña inicial <input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" required></label></div>
 <button class="button">Crear cuenta</button>
 </form>
 <div id="staff-list"></div>
 </section>
 <div id="inventory-panel" class="admin-grid" hidden><section class="surface"><h2 id="product-title">Nuevo producto</h2>
-<form id="product"><label>Nombre <input name="name" maxlength="90" required></label><label>Categoría <select name="category"><option>Boxes</option><option>Maquillaje</option><option>Cuidado personal</option><option>Accesorios</option></select></label><label>Descripción <textarea name="description" maxlength="400" rows="3"></textarea></label><div class="fields"><label>Precio en soles <input name="price" type="number" min="0.01" max="10000" step="0.01" required></label><label>Stock <input name="stock" type="number" min="0" max="100000" required></label></div><label>URL de la foto <input name="image" type="url" placeholder="https://" maxlength="1000"></label><div class="fields"><button class="button">Guardar producto</button><button id="reset" type="button" class="quiet" hidden>Cancelar</button></div></form></section>
+<form id="product"><label>Nombre <input name="name" maxlength="90" required></label><label>Categoría <select name="category"><option>Boxes</option><option>Maquillaje</option><option>Cuidado personal</option><option>Accesorios</option></select></label><label>Descripción <textarea name="description" maxlength="400" rows="3"></textarea></label><div class="fields"><label>Precio en soles <input name="price" type="number" min="0.01" max="10000" step="0.01" required></label><label>Stock <input name="stock" type="number" min="0" max="100000" required></label></div><label>URL de la foto <input name="image" type="url" placeholder="https://" maxlength="1000"></label><div class="fields"><button class="button">Guardar producto</button><button id="cancel-product-edit" type="button" class="quiet" hidden>Cancelar</button></div></form></section>
 <section class="surface"><h2>Inventario</h2><div id="inventory"></div></section></div>
 <section id="orders-panel" class="surface orders" hidden><h2>Pedidos</h2><div id="orders"></div></section>
-</div></div></div></main></body></html>
+</div></div></div></main>
+<dialog id="staff-password-dialog" aria-labelledby="staff-password-title">
+<div class="drawer">
+<div class="drawer-head"><h2 id="staff-password-title">Cambiar contraseña</h2><form method="dialog"><button class="quiet" aria-label="Cerrar">✕</button></form></div>
+<p id="staff-password-account"></p>
+<form id="staff-password-form">
+<label>Nueva contraseña <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+<button class="button">Guardar contraseña</button>
+</form>
+<p id="staff-password-status" role="status"></p>
+</div>
+</dialog></body></html>

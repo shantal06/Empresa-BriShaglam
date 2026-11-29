@@ -19,6 +19,23 @@ function select(view) {
   }
   status.textContent = '';
 }
+async function loadOrders() {
+  const list = get('order-history');
+  try {
+    const orders = await request('orders');
+    list.replaceChildren(...orders.map(order => {
+      const row = document.createElement('p');
+      const date = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'medium' })
+        .format(new Date(order.created.replace(' ', 'T') + 'Z'));
+      row.textContent = order.id + ' · ' + date + ' · ' + order.status;
+      return row;
+    }));
+    if (!orders.length) list.textContent = 'Los pedidos que hagas con tu sesión iniciada aparecerán aquí.';
+  } catch (error) {
+    list.textContent = error.message;
+  }
+}
+get('refresh-orders').onclick = loadOrders;
 async function profile(code) {
   const user = await request('me');
   get('account-name').textContent = 'Hola, ' + user.name;
@@ -32,6 +49,7 @@ async function profile(code) {
   }
   get('account-guest').hidden = true;
   get('account-profile').hidden = false;
+  await loadOrders();
   status.textContent = '';
 }
 for (const button of views) {
@@ -78,6 +96,7 @@ get('account-logout').onclick = async () => {
     get('recovery-code').value = '';
     get('recovery-card').hidden = true;
     get('account-profile').hidden = true;
+    get('order-history').replaceChildren();
     get('account-guest').hidden = false;
     select('login');
   } catch (error) { status.textContent = error.message; }

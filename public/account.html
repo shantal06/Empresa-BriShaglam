@@ -45,7 +45,12 @@
 <form id="account-add-phone" hidden><label>Celular <input type="tel" name="phone" autocomplete="tel" maxlength="32" required></label><button class="quiet">Guardar celular para iniciar sesión</button></form>
 <div id="recovery-card" hidden><h3>Guarda tu código de recuperación</h3><p>Lo necesitarás si olvidas tu contraseña. Este código se muestra una sola vez.</p><label>Código <input readonly id="recovery-code"></label><button class="quiet" id="copy-code" type="button">Copiar código</button></div>
 <p><a class="button" href="/#catalogo">Ir al catálogo</a></p>
-<button class="quiet" id="account-logout">Cerrar sesión</button>
+<section aria-labelledby="order-history-title">
+<h3 id="order-history-title">Mis pedidos</h3>
+<div id="order-history" aria-live="polite"></div>
+<button class="quiet" id="refresh-orders" type="button">Actualizar estado</button>
+</section>
+<p><button class="quiet" id="account-logout">Cerrar sesión</button></p>
 </section>
 </main>
 </body></html>

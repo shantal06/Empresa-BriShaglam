@@ -3,12 +3,22 @@ const login = get('login');
 const form = get('product');
 const status = get('status');
 const staffForm = get('staff-form');
-const roleNames = { boss: 'Jefe', admin: 'Administrador', seller: 'Vendedor' };
+const staffPasswordDialog = get('staff-password-dialog');
+const staffPasswordForm = get('staff-password-form');
+const staffPasswordStatus = get('staff-password-status');
+let staffPasswordUsername;
+const roleNames = { boss: 'Jefe', admin: 'Administrador', seller: 'Vendedor', delivery: 'Delivery' };
 const navigation = [...document.querySelectorAll('[data-section]')];
-const orderStates = ['Recibido', 'En preparación', 'Enviado', 'Entregado'];
+const orderStates = ['Recibido', 'En preparación', 'Listo para envío', 'Enviado', 'Entregado'];
 let activeSection;
 function selectSection(section) {
   activeSection = section;
+  if (section === 'customers') {
+    loadCustomers().catch(error => { status.textContent = error.message; });
+  }
+  if (section === 'sales') {
+    loadSales().catch(error => { status.textContent = error.message; });
+  }
   for (const button of navigation) {
     const selected = button.dataset.section === section;
     get(button.dataset.section + '-panel').hidden = !selected;
@@ -61,22 +71,97 @@ async function request(path, method = 'GET', data) {
 }
 function showPanel(active) {
   login.hidden = active;
+  get('staff-recovery').hidden = active;
   get('admin').hidden = !active;
   get('logout').hidden = !active;
   if (!active) {
     activeSection = undefined;
+    sales = [];
+    salesForm.reset();
+    renderSales();
     get('orders').replaceChildren();
     get('staff-list').replaceChildren();
+    get('customer-list').replaceChildren();
     staffForm.reset();
     get('inventory').replaceChildren();
     clearProduct();
   }
 }
+const salesForm = get('sales-form');
+const salesPeriod = get('sales-period');
+const channels = ['TikTok', 'WhatsApp', 'Instagram', 'Web'];
+let sales = [];
+
+function limaToday() {
+  return new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+}
+
+function renderSales() {
+  const days = Number(salesPeriod.value);
+  const since = days ? new Date(Date.parse(limaToday()) - (days - 1) * 86400000).toISOString().slice(0, 10) : '';
+  const rows = sales.filter(sale => sale.sold_on >= since);
+  const totals = channels.map(channel => {
+    const entries = rows.filter(sale => sale.channel === channel);
+    return { channel, count: entries.length, total: entries.reduce((sum, sale) => sum + sale.total, 0) };
+  });
+  const maximum = Math.max(...totals.map(channel => channel.total));
+  const leaders = maximum ? totals.filter(channel => channel.total === maximum).map(channel => channel.channel) : [];
+  get('sales-leading').textContent = leaders.join(' · ') || 'Sin ventas';
+  get('sales-count').textContent = rows.length;
+  get('sales-total').textContent = money(totals.reduce((sum, channel) => sum + channel.total, 0));
+  get('sales-chart').replaceChildren(...totals.map(({ channel, count, total }) => {
+    const label = node('label', channel + ' · ' + money(total) + ' · ' + count + (count === 1 ? ' venta' : ' ventas'), 'dashboard-bar');
+    const bar = document.createElement('progress');
+    bar.max = maximum || 1;
+    bar.value = total;
+    label.append(bar);
+    return label;
+  }));
+  const history = get('sales-history');
+  history.replaceChildren(...rows.map(sale => {
+    const row = node('div', '', 'row');
+    row.append(node('span', sale.sold_on), node('span', sale.channel), node('strong', money(sale.total)));
+    return row;
+  }));
+  if (!rows.length) history.append(node('p', 'Aún no hay ventas en este periodo.'));
+}
+
+async function loadSales() {
+  sales = await request('admin/sales');
+  salesForm.elements.date.max = limaToday();
+  if (!salesForm.elements.date.value) salesForm.elements.date.value = limaToday();
+  renderSales();
+}
+salesPeriod.onchange = renderSales;
+salesForm.onsubmit = async event => {
+  event.preventDefault();
+  const button = salesForm.querySelector('button');
+  button.disabled = true;
+  try {
+    const data = Object.fromEntries(new FormData(salesForm));
+    await request('admin/sales', 'POST', { ...data, total: Math.round(Number(data.total) * 100) });
+    salesForm.reset();
+    status.textContent = 'Venta registrada.';
+    await loadSales();
+  } catch (error) { status.textContent = error.message; }
+  finally { button.disabled = false; }
+};
+
 function clearProduct() {
   form.reset();
   editing = null;
   get('product-title').textContent = 'Nuevo producto';
-  get('reset').hidden = true;
+  get('cancel-product-edit').hidden = true;
+}
+async function loadCustomers() {
+  const customers = await request('admin/customers');
+  const list = get('customer-list');
+  list.replaceChildren(...customers.map(customer => {
+    const row = node('div', '', 'row');
+    row.append(node('strong', customer.name), node('span', customer.email), node('span', customer.phone || 'Celular pendiente'));
+    return row;
+  }));
+  if (!customers.length) list.append(node('p', 'Aún no hay clientes registrados.'));
 }
 async function loadStaff() {
   const accounts = await request('admin/staff');
@@ -93,7 +178,17 @@ async function loadStaff() {
       } catch (error) { status.textContent = error.message; }
       finally { button.disabled = false; }
     };
-    row.append(button);
+    const changePassword = node('button', 'Cambiar contraseña', 'quiet');
+    changePassword.onclick = () => {
+      staffPasswordUsername = account.username;
+      get('staff-password-account').textContent = account.name + ' · ' + account.username;
+      staffPasswordStatus.textContent = '';
+      staffPasswordForm.reset();
+      staffPasswordDialog.showModal();
+    };
+    const actions = node('div', '', 'account-options');
+    actions.append(changePassword, button);
+    row.append(actions);
     return row;
   }));
   if (!accounts.length) get('staff-list').append(node('p', 'Aún no hay cuentas de personal.'));
@@ -101,12 +196,12 @@ async function loadStaff() {
 
 async function load() {
   const user = await request('admin/me');
-  const canManageInventory = user.role !== 'seller';
+  const canManageInventory = ['boss', 'admin'].includes(user.role);
   const [orders, products] = await Promise.all([request('admin/orders'), canManageInventory ? request('products') : []]);
   get('staff-session').textContent = user.name + ' · ' + roleNames[user.role];
   for (const button of navigation) {
     const section = button.dataset.section;
-    button.hidden = section === 'staff' ? user.role !== 'boss' : section !== 'orders' && !canManageInventory;
+    button.hidden = ['staff', 'sales', 'customers'].includes(section) ? user.role !== 'boss' : section !== 'orders' && !canManageInventory;
   }
   if (!navigation.some(button => !button.hidden && button.dataset.section === activeSection)) {
     activeSection = canManageInventory ? 'summary' : 'orders';
@@ -123,7 +218,7 @@ async function load() {
     button.onclick = () => {
       editing = product.id;
       get('product-title').textContent = 'Editar producto';
-      get('reset').hidden = false;
+      get('cancel-product-edit').hidden = false;
       for (const key of ['name', 'description', 'category', 'stock', 'image']) form.elements[key].value = product[key];
       form.elements.price.value = (product.price / 100).toFixed(2);
       form.elements.name.focus();
@@ -140,7 +235,12 @@ async function load() {
     copy.append(node('strong', order.id + ' · ' + money(order.total)), node('p', order.name + ' · ' + order.contact), items);
     const label = node('label', 'Estado del pedido', 'order-state');
     const select = node('select', '');
-    select.append(...orderStates.map(value => node('option', value)));
+    const nextDeliveryState = { 'Listo para envío': 'Enviado', Enviado: 'Entregado' }[order.status];
+    const allowed = user.role === 'delivery'
+      ? [order.status, nextDeliveryState].filter(Boolean)
+      : orderStates;
+    select.append(...allowed.map(value => node('option', value)));
+    select.disabled = allowed.length < 2;
     select.value = order.status;
     select.onchange = async () => {
       select.disabled = true;
@@ -148,6 +248,7 @@ async function load() {
         await request('admin/orders/' + order.id, 'PATCH', { status: select.value });
         order.status = select.value;
         if (canManageInventory) renderSummary(orders, products);
+        if (user.role === 'delivery') await load();
         status.textContent = 'Estado actualizado.';
       } catch (error) {
         select.value = order.status;
@@ -160,6 +261,20 @@ async function load() {
   }));
   if (!orders.length) get('orders').append(node('p', 'Aún no hay pedidos.'));
 }
+staffPasswordDialog.addEventListener('close', () => staffPasswordForm.reset());
+staffPasswordForm.onsubmit = async event => {
+  event.preventDefault();
+  const button = staffPasswordForm.querySelector('button[type="submit"], .button');
+  button.disabled = true;
+  staffPasswordStatus.textContent = '';
+  try {
+    const data = Object.fromEntries(new FormData(staffPasswordForm));
+    await request('admin/staff/' + encodeURIComponent(staffPasswordUsername), 'PUT', data);
+    staffPasswordDialog.close();
+    status.textContent = 'Contraseña actualizada.';
+  } catch (error) { staffPasswordStatus.textContent = error.message; }
+  finally { button.disabled = false; }
+};
 staffForm.onsubmit = async event => {
   event.preventDefault();
   const button = staffForm.querySelector('button');
@@ -172,7 +287,7 @@ staffForm.onsubmit = async event => {
   } catch (error) { status.textContent = error.message; }
   finally { button.disabled = false; }
 };
-get('reset').onclick = clearProduct;
+get('cancel-product-edit').onclick = clearProduct;
 get('logout').onclick = async () => {
   try { await request('admin/logout', 'POST'); showPanel(false); status.textContent = ''; }
   catch (error) { status.textContent = error.message; }
