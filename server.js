@@ -76,7 +76,7 @@ function createOrder(input) {
 }
 
 const handleCustomer = createCustomerHandler(db, body, fail);
-const files = new Map([['/cuenta', ['account.html', 'text/html']], ['/account.js', ['account.js', 'text/javascript']], ['/', ['index.html', 'text/html']], ['/admin', ['admin.html', 'text/html']], ['/styles.css', ['styles.css', 'text/css']], ['/shop.js', ['shop.js', 'text/javascript']], ['/admin.js', ['admin.js', 'text/javascript']], ['/hero.webp', ['hero.webp', 'image/webp']], ['/logo.webp', ['logo.webp', 'image/webp']], ['/assistant.js', ['assistant.js', 'text/javascript']]]);
+const files = new Map([['/password-visibility.js', ['password-visibility.js', 'text/javascript']],['/cuenta', ['account.html', 'text/html']], ['/account.js', ['account.js', 'text/javascript']], ['/', ['index.html', 'text/html']], ['/admin', ['admin.html', 'text/html']], ['/styles.css', ['styles.css', 'text/css']], ['/shop.js', ['shop.js', 'text/javascript']], ['/admin.js', ['admin.js', 'text/javascript']], ['/hero.webp', ['hero.webp', 'image/webp']], ['/logo.webp', ['logo.webp', 'image/webp']], ['/assistant.js', ['assistant.js', 'text/javascript']]]);
 createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' https:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");

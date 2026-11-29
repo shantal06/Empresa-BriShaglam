@@ -154,3 +154,19 @@ form:not([method=dialog]){display:grid;gap:14px}label{display:grid;gap:5px;font-
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
 }
+
+
+.password-field {
+  position: relative;
+  min-width: 0;
+}
+.password-field input { padding-inline-end: 6rem; }
+.password-visibility {
+  position: absolute;
+  inset-inline-end: .35rem;
+  bottom: .25rem;
+  min-height: 2rem;
+  font-size: .8rem;
+  padding: .25rem .55rem;
+  background: white;
+}
