@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#451a2a"><title>Brisha Glam | Maquillaje y boxes</title><link rel="stylesheet" href="/styles.css"><script type="module" src="/shop.js"></script></head>
+<body>
+<header class="top"><div class="shell nav">
+<a href="/" class="brand"><span aria-hidden="true">◇</span> Brisha Glam</a>
+<nav aria-label="Navegación"><a href="#catalogo">Catálogo</a><a class="cart-toggle" href="#carrito" id="open-cart">Mi bolsa <span id="cart-count">0</span></a></nav>
+</div></header>
+<main>
+<section class="shell hero">
+<div class="hero-copy"><p class="eyebrow">MAQUILLAJE · REGALOS · CUIDADO PERSONAL</p><h1>Un detalle que<br><em>hace brillar.</em></h1><p>Descubre boxes de maquillaje y productos de belleza para consentirte o sorprender a alguien especial.</p><a class="button" href="#catalogo">Explorar catálogo <span aria-hidden="true">↗</span></a></div>
+<div class="hero-art" role="img" aria-label="Box de maquillaje Brisha Glam"></div>
+</section>
+<div class="shipping">◇ &nbsp; Envíos a nivel nacional &nbsp; · &nbsp; Perú</div>
+<section class="shell catalog" id="catalogo">
+<div class="catalog-head"><h2>Catálogo</h2><label class="search">Buscar productos<input type="search" id="search" placeholder="Ej. perfume o box"></label></div>
+<div class="filters" id="filters" aria-label="Categorías"></div><p id="catalog-status" role="status"></p><div id="products" class="grid"></div>
+</section>
+</main>
+<footer><div class="shell nav"><a class="brand" href="/">◇ Brisha Glam</a><a href="/admin">Acceso al panel</a></div></footer>
+<dialog id="carrito"><div class="drawer"><div class="drawer-head"><h2>Mi bolsa</h2><form method="dialog"><button aria-label="Cerrar bolsa" class="quiet">✕</button></form></div><div id="cart-items"></div><form id="checkout" hidden><p class="total">Subtotal <strong id="total"></strong></p><p>Coordinaremos contigo el envío y el pago.</p><label>Nombre <input name="name" autocomplete="name" maxlength="80" required></label><label>Celular <input name="contact" type="tel" autocomplete="tel" maxlength="30" required></label><button class="button">Registrar pedido</button></form><p id="cart-status" role="status"></p></div></dialog>
+</body></html>

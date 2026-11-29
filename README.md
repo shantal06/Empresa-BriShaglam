@@ -1,1 +1,20 @@
-# Empresa-BriShaglam
+# Brisha Glam
+
+Tienda de maquillaje y boxes. La tienda y el panel funcionan en español y los precios se muestran en soles.
+
+## Ejecutar en tu computadora
+
+Instala Node.js 24 o superior. Desde la carpeta del proyecto, en PowerShell:
+
+```powershell
+$env:ADMIN_PASSWORD = Read-Host "Elige una contraseña de administración de al menos 12 caracteres"
+npm start
+```
+
+Abre http://localhost:3000 para ver la tienda y http://localhost:3000/admin para administrar productos y pedidos. Ingresa la contraseña que elegiste y registra tus productos reales con precio, stock y, si tienes una, una URL HTTPS de la foto.
+
+Los pedidos guardan el nombre y celular de la clienta, el detalle del carrito y el subtotal. El stock se actualiza al registrar el pedido. Coordina el envío y el pago directamente con la clienta.
+
+## Alojamiento
+
+El servidor usa Node.js y SQLite. Configura `ADMIN_PASSWORD` como variable privada, `SECURE_COOKIES=1` detrás de HTTPS y `DATA_DIR` en un disco persistente. Ejecuta `npm start`. El servidor respeta la variable `PORT`. Usa una sola instancia con acceso al disco y respalda periódicamente la base de datos. Por defecto, los datos locales quedan en `data/brisha.sqlite`.

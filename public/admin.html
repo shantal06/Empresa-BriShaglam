@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Panel | Brisha Glam</title><link rel="stylesheet" href="/styles.css"><script type="module" src="/admin.js"></script></head>
+<body><header class="top"><div class="shell nav"><a class="brand" href="/">◇ Brisha Glam</a><a href="/">Ver tienda ↗</a></div></header>
+<main class="shell panel"><div class="catalog-head"><h1>Administración</h1><button id="logout" class="quiet" hidden>Cerrar sesión</button></div><p role="status" id="status"></p>
+<form id="login" class="surface narrow" hidden><label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label><button class="button">Ingresar</button></form>
+<div id="admin" hidden>
+<div class="admin-grid"><section class="surface"><h2 id="product-title">Nuevo producto</h2>
+<form id="product"><label>Nombre <input name="name" maxlength="90" required></label><label>Categoría <select name="category"><option>Boxes</option><option>Maquillaje</option><option>Cuidado personal</option><option>Accesorios</option></select></label><label>Descripción <textarea name="description" maxlength="400" rows="3"></textarea></label><div class="fields"><label>Precio en soles <input name="price" type="number" min="0.01" max="10000" step="0.01" required></label><label>Stock <input name="stock" type="number" min="0" max="100000" required></label></div><label>URL de la foto <input name="image" type="url" placeholder="https://" maxlength="1000"></label><div class="fields"><button class="button">Guardar producto</button><button id="reset" type="button" class="quiet" hidden>Cancelar</button></div></form></section>
+<section class="surface"><h2>Inventario</h2><div id="inventory"></div></section></div>
+<section class="surface orders"><h2>Pedidos</h2><div id="orders"></div></section>
+</div></main></body></html>
