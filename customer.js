@@ -5,6 +5,11 @@ const secret = (password, salt) => scryptSync(password, salt, 64).toString('hex'
 const random = () => randomBytes(32).toString('hex');
 const accountEmail = input => typeof input === 'string' ? input.trim().toLowerCase() : '';
 const validEmail = email => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+function accountPhone(input) {
+  const value = typeof input === 'string' && input.length <= 32 ? input.replace(/[\s()-]/g, '') : '';
+  const match = value.match(/^(?:\+?51)?(9[0-9]{8})$/);
+  return match ? '+51' + match[1] : null;
+}
 const sessionAge = 86400;
 
 export function createCustomerHandler(db, body, fail) {
@@ -17,8 +22,25 @@ export function createCustomerHandler(db, body, fail) {
       token TEXT PRIMARY KEY, customer_id INTEGER NOT NULL, expires INTEGER NOT NULL
     );
   `);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (!db.prepare('PRAGMA table_info(customers)').all().some(column => column.name === 'phone')) {
+      db.exec('ALTER TABLE customers ADD COLUMN phone TEXT');
+    }
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS customers_phone_unique ON customers(phone)');
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
   const attempts = new Map();
   const byEmail = db.prepare('SELECT * FROM customers WHERE email = ?');
+  const byPhone = db.prepare('SELECT * FROM customers WHERE phone = ?');
+  const bySession = db.prepare(`
+    SELECT customers.id, customers.name, customers.email, customers.phone
+    FROM customers JOIN customer_sessions ON customers.id = customer_sessions.customer_id
+    WHERE token = ? AND expires > ?
+  `);
   const secure = process.env.SECURE_COOKIES === '1' ? '; Secure' : '';
   function cookie(res, value, age) {
     res.setHeader('Set-Cookie', `brisha_customer=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secure}`);
@@ -35,13 +57,18 @@ export function createCustomerHandler(db, body, fail) {
   return async function handleCustomer(path, req, res, json) {
     const now = Date.now();
     const token = req.headers.cookie?.match(/(?:^|;\s*)brisha_customer=([a-f0-9]{64})(?:;|$)/)?.[1];
-    if (req.method === 'GET' && path === '/api/customer/me') {
-      const user = token && db.prepare(`
-        SELECT customers.name, customers.email FROM customers JOIN customer_sessions
-        ON customers.id = customer_sessions.customer_id WHERE token = ? AND expires > ?
-      `).get(hash(token), now);
+    if (path === '/api/customer/me' && ['GET', 'PATCH'].includes(req.method)) {
+      const user = token && bySession.get(hash(token), now);
       if (!user) fail('Inicia sesión.', 401);
-      return json(user);
+      if (req.method === 'PATCH') {
+        const input = await body(req);
+        const phone = accountPhone(input.phone);
+        if (!phone) fail('Ingresa un celular peruano válido de 9 dígitos.');
+        const saved = db.prepare('UPDATE OR IGNORE customers SET phone = ? WHERE id = ? AND phone IS NULL').run(phone, user.id);
+        if (!saved.changes) fail('No se pudo guardar ese celular.', 409);
+        user.phone = phone;
+      }
+      return json({ name: user.name, email: user.email, phone: user.phone });
     }
     if (req.method === 'POST' && path === '/api/customer/logout') {
       if (token) db.prepare('DELETE FROM customer_sessions WHERE token = ?').run(hash(token));
@@ -62,27 +89,33 @@ export function createCustomerHandler(db, body, fail) {
     const input = await body(req);
     const email = accountEmail(input.email);
     const password = typeof input.password === 'string' ? input.password : '';
-    if (!validEmail(email) || password.length < 12 || password.length > 128) {
-      fail('Revisa tu correo y usa una contraseña de 12 a 128 caracteres.');
+    if (password.length < 12 || password.length > 128) {
+      fail('Usa una contraseña de 12 a 128 caracteres.');
     }
 
     if (path.endsWith('/register')) {
       const name = typeof input.name === 'string' ? input.name.trim() : '';
       if (!name || name.length > 80) fail('Ingresa tu nombre.');
+      const phone = accountPhone(input.phone);
+      if (!validEmail(email) || !phone) fail('Ingresa un correo válido y un celular peruano de 9 dígitos.');
       const salt = randomBytes(16).toString('hex');
       const code = random();
-      const result = db.prepare('INSERT OR IGNORE INTO customers(name,email,salt,secret,recovery) VALUES (?,?,?,?,?)')
-        .run(name, email, salt, secret(password, salt), hash(code));
+      const result = db.prepare('INSERT OR IGNORE INTO customers(name,email,phone,salt,secret,recovery) VALUES (?,?,?,?,?,?)')
+        .run(name, email, phone, salt, secret(password, salt), hash(code));
       if (!result.changes) fail('No se pudo crear la cuenta. Revisa los datos o recupera el acceso.', 409);
       startSession(res, req, result.lastInsertRowid, now);
       return json({ recoveryCode: code }, 201);
     }
 
-    const user = byEmail.get(email);
+    const identifier = input.identifier ?? input.email;
+    const identifierEmail = accountEmail(identifier);
+    const identifierPhone = accountPhone(identifier);
+    if (!validEmail(identifierEmail) && !identifierPhone) fail('Ingresa tu correo o celular.');
+    const user = identifierPhone ? byPhone.get(identifierPhone) : byEmail.get(identifierEmail);
     if (path.endsWith('/login')) {
       const calculated = secret(password, user?.salt || 'customer-fallback');
       if (!timingSafeEqual(Buffer.from(calculated, 'hex'), Buffer.from(user?.secret || '0'.repeat(128), 'hex')) || !user) {
-        fail('Correo o contraseña incorrectos.', 401);
+        fail('Datos de acceso incorrectos.', 401);
       }
       startSession(res, req, user.id, now);
       return json({ ok: true });
@@ -94,14 +127,14 @@ export function createCustomerHandler(db, body, fail) {
     const salt = randomBytes(16).toString('hex');
     const previous = hash(suppliedCode);
     if (!user || !timingSafeEqual(Buffer.from(previous, 'hex'), Buffer.from(user.recovery, 'hex'))) {
-      fail('Correo o código de recuperación incorrectos.', 401);
+      fail('Datos de recuperación incorrectos.', 401);
     }
     const newSecret = secret(password, salt);
     db.exec('BEGIN IMMEDIATE');
     try {
       const changed = db.prepare('UPDATE customers SET salt=?,secret=?,recovery=? WHERE id=? AND recovery=?')
         .run(salt, newSecret, hash(code), user.id, previous);
-      if (!changed.changes) fail('Correo o código de recuperación incorrectos.', 401);
+      if (!changed.changes) fail('Datos de recuperación incorrectos.', 401);
       db.prepare('DELETE FROM customer_sessions WHERE customer_id = ?').run(user.id);
       db.exec('COMMIT');
     } catch (error) {

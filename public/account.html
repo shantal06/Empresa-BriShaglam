@@ -18,29 +18,31 @@
 </nav>
 <form class="surface narrow" id="login">
 <h2>Iniciar sesión</h2>
-<label>Correo <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+<label>Correo o celular <input name="identifier" type="text" autocomplete="username" maxlength="254" required></label>
 <label>Contraseña <input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
 <button class="button">Ingresar</button>
 </form>
 <form class="surface narrow" id="register" hidden>
 <h2>Crear cuenta</h2>
 <label>Nombre <input name="name" autocomplete="name" maxlength="80" required></label>
-<label>Correo <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+<label>Correo <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+<label>Celular <input name="phone" type="tel" autocomplete="tel" maxlength="32" placeholder="Ej. 987 654 321" required></label>
 <label>Contraseña <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
 <p>Usa al menos 12 caracteres.</p>
 <button class="button">Crear mi cuenta</button>
 </form>
 <form class="surface narrow" id="recover" hidden>
 <h2>Recuperar contraseña</h2>
-<p>Usa el código de recuperación que guardaste al crear tu cuenta.</p>
-<label>Correo <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+<p>Usa el código de recuperación que guardaste al crear tu cuenta, junto con tu correo o celular.</p>
+<label>Correo o celular <input name="identifier" type="text" autocomplete="username" maxlength="254" required></label>
 <label>Código de recuperación <input name="code" autocomplete="off" spellcheck="false" maxlength="64" required></label>
 <label>Nueva contraseña <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
 <button class="button">Cambiar contraseña</button>
 </form>
 </div>
 <section id="account-profile" class="surface narrow" hidden>
-<h2 id="account-name"></h2><p id="account-email"></p>
+<h2 id="account-name"></h2><p id="account-email"></p><p id="account-phone" hidden></p>
+<form id="account-add-phone" hidden><label>Celular <input type="tel" name="phone" autocomplete="tel" maxlength="32" required></label><button class="quiet">Guardar celular para iniciar sesión</button></form>
 <div id="recovery-card" hidden><h3>Guarda tu código de recuperación</h3><p>Lo necesitarás si olvidas tu contraseña. Este código se muestra una sola vez.</p><label>Código <input readonly id="recovery-code"></label><button class="quiet" id="copy-code" type="button">Copiar código</button></div>
 <p><a class="button" href="/#catalogo">Ir al catálogo</a></p>
 <button class="quiet" id="account-logout">Cerrar sesión</button>

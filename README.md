@@ -22,4 +22,4 @@ El servidor usa Node.js y SQLite. Configura `ADMIN_EMAIL` y `ADMIN_PASSWORD` com
 
 ## Cuentas de clientes
 
-En la tienda, **Mi cuenta** permite registrarse e iniciar sesión. Al registrarse la clienta recibe un código privado de recuperación que debe guardar. En **Olvidé mi contraseña**, puede usar el correo y ese código para elegir una contraseña nueva; el sistema le entrega un código nuevo y cierra las sesiones anteriores.
+En la tienda, **Mi cuenta** permite registrarse con nombre, correo y celular peruano. El acceso y la recuperación admiten el correo o el celular. Las cuentas anteriores pueden agregar el celular tras iniciar sesión. Al registrarse la clienta recibe un código privado de recuperación que debe guardar. En **Olvidé mi contraseña**, puede usar el correo o celular junto con ese código para elegir una contraseña nueva; el sistema le entrega un código nuevo y cierra las sesiones anteriores.

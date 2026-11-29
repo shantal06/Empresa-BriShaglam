@@ -23,8 +23,13 @@ async function profile(code) {
   const user = await request('me');
   get('account-name').textContent = 'Hola, ' + user.name;
   get('account-email').textContent = user.email;
-  get('recovery-code').value = code || '';
-  get('recovery-card').hidden = !code;
+  get('account-phone').textContent = user.phone || '';
+  get('account-phone').hidden = !user.phone;
+  get('account-add-phone').hidden = Boolean(user.phone);
+  if (code) {
+    get('recovery-code').value = code;
+    get('recovery-card').hidden = false;
+  }
   get('account-guest').hidden = true;
   get('account-profile').hidden = false;
   status.textContent = '';
@@ -45,6 +50,19 @@ for (const button of views) {
     finally { submit.disabled = false; }
   };
 }
+get('account-add-phone').onsubmit = async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button');
+  button.disabled = true;
+  try {
+    await request('me', 'PATCH', Object.fromEntries(new FormData(form)));
+    await profile();
+    form.reset();
+    status.textContent = 'Celular guardado.';
+  } catch (error) { status.textContent = error.message; }
+  finally { button.disabled = false; }
+};
 get('copy-code').onclick = async () => {
   try {
     await navigator.clipboard.writeText(get('recovery-code').value);
@@ -58,6 +76,7 @@ get('account-logout').onclick = async () => {
   try {
     await request('logout', 'POST');
     get('recovery-code').value = '';
+    get('recovery-card').hidden = true;
     get('account-profile').hidden = true;
     get('account-guest').hidden = false;
     select('login');

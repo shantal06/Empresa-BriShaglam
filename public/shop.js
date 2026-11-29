@@ -154,6 +154,17 @@ get('open-cart').addEventListener('click', event => {
   event.preventDefault();
   if (!dialog.open) dialog.showModal();
 });
+dialog.addEventListener('toggle', async event => {
+  if (event.newState !== 'open') return;
+  try {
+    const response = await fetch('/api/customer/me');
+    if (!response.ok) return;
+    const profile = await response.json();
+    if (!dialog.open) return;
+    if (!checkout.elements.name.value) checkout.elements.name.value = profile.name;
+    if (profile.phone && !checkout.elements.contact.value) checkout.elements.contact.value = profile.phone;
+  } catch {}
+});
 checkout.addEventListener('submit', async event => {
   event.preventDefault();
   const button = checkout.querySelector('button');
