@@ -2,6 +2,8 @@ const get = id => document.getElementById(id);
 const login = get('login');
 const form = get('product');
 const status = get('status');
+const staffForm = get('staff-form');
+const roleNames = { boss: 'Jefe', admin: 'Administrador', seller: 'Vendedor' };
 let editing = null;
 const money = cents => new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(cents / 100);
 
@@ -28,6 +30,8 @@ function showPanel(active) {
   get('logout').hidden = !active;
   if (!active) {
     get('orders').replaceChildren();
+    get('staff-list').replaceChildren();
+    staffForm.reset();
     get('inventory').replaceChildren();
     clearProduct();
   }
@@ -38,8 +42,35 @@ function clearProduct() {
   get('product-title').textContent = 'Nuevo producto';
   get('reset').hidden = true;
 }
+async function loadStaff() {
+  const accounts = await request('admin/staff');
+  get('staff-list').replaceChildren(...accounts.map(account => {
+    const row = node('div', '', 'row');
+    row.append(node('div', account.name + ' · ' + account.username + ' · ' + roleNames[account.role] + (account.active ? ' · Activo' : ' · Inactivo')));
+    const button = node('button', account.active ? 'Desactivar' : 'Activar', 'quiet');
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        await request('admin/staff/' + encodeURIComponent(account.username), 'PATCH', { active: !account.active });
+        await loadStaff();
+        status.textContent = 'Cuenta actualizada.';
+      } catch (error) { status.textContent = error.message; }
+      finally { button.disabled = false; }
+    };
+    row.append(button);
+    return row;
+  }));
+  if (!accounts.length) get('staff-list').append(node('p', 'Aún no hay cuentas de personal.'));
+}
+
 async function load() {
-  const [orders, products] = await Promise.all([request('admin/orders'), request('products')]);
+  const user = await request('admin/me');
+  const canManageInventory = user.role !== 'seller';
+  const [orders, products] = await Promise.all([request('admin/orders'), canManageInventory ? request('products') : []]);
+  get('staff-session').textContent = user.name + ' · ' + roleNames[user.role];
+  get('staff-panel').hidden = user.role !== 'boss';
+  get('inventory-panel').hidden = !canManageInventory;
+  if (user.role === 'boss') await loadStaff();
   showPanel(true);
   get('inventory').replaceChildren(...products.map(product => {
     const row = node('div', '', 'row');
@@ -85,6 +116,18 @@ async function load() {
   }));
   if (!orders.length) get('orders').append(node('p', 'Aún no hay pedidos.'));
 }
+staffForm.onsubmit = async event => {
+  event.preventDefault();
+  const button = staffForm.querySelector('button');
+  button.disabled = true;
+  try {
+    await request('admin/staff', 'POST', Object.fromEntries(new FormData(staffForm)));
+    staffForm.reset();
+    await loadStaff();
+    status.textContent = 'Cuenta creada.';
+  } catch (error) { status.textContent = error.message; }
+  finally { button.disabled = false; }
+};
 get('reset').onclick = clearProduct;
 get('logout').onclick = async () => {
   try { await request('admin/logout', 'POST'); showPanel(false); status.textContent = ''; }

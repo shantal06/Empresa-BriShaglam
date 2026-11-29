@@ -11,7 +11,7 @@ $env:ADMIN_PASSWORD = Read-Host "Elige una contraseña de administración de al 
 npm start
 ```
 
-Abre http://localhost:3000 para ver la tienda y http://localhost:3000/admin para administrar productos y pedidos. Ingresa la contraseña que elegiste y registra tus productos reales con precio, stock y, si tienes una, una URL HTTPS de la foto.
+Abre http://localhost:3000 para ver la tienda y http://localhost:3000/admin para administrar productos y pedidos. Ingresa con el usuario `jefe` y la contraseña que elegiste. Desde Personal puedes crear y desactivar cuentas individuales con el rol Administrador o Vendedor. El administrador gestiona inventario y pedidos, y el vendedor consulta y actualiza pedidos. Registra tus productos reales con precio, stock y, si tienes una, una URL HTTPS de la foto.
 
 Los pedidos guardan el nombre y celular de la clienta, el detalle del carrito y el subtotal. El stock se actualiza al registrar el pedido. Coordina el envío y el pago directamente con la clienta.
 
