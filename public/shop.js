@@ -171,12 +171,53 @@ dialog.addEventListener('toggle', async event => {
     if (profile.phone && !checkout.elements.contact.value) checkout.elements.contact.value = profile.phone;
   } catch {}
 });
+const paymentSelect = checkout.elements.payment_method;
+const paymentInstructions = get('payment-instructions');
+const paymentMethods = fetch('/api/payment-methods').then(async response => {
+  if (!response.ok) throw new Error('No pudimos cargar los métodos de pago.');
+  const methods = await response.json();
+  for (const [key, details] of Object.entries(methods)) {
+    const option = node('option', details.label);
+    option.value = key;
+    paymentSelect.append(option);
+  }
+  if (Object.keys(methods).length) {
+    paymentSelect.disabled = false;
+    paymentSelect.required = true;
+    get('payment-choice').hidden = false;
+  }
+  return methods;
+}).catch(() => null);
+
+function showPayment(details) {
+  paymentInstructions.replaceChildren();
+  paymentInstructions.hidden = !details;
+  if (!details) return;
+  paymentInstructions.append(node('h3', details.label));
+  if (details.number) paymentInstructions.append(node('p', 'Número de Yape: ' + details.number));
+  if (details.account) {
+    paymentInstructions.append(node('p', 'Cuenta BCP en soles: ' + details.account), node('p', 'CCI: ' + details.cci));
+  }
+  if (details.qr) {
+    const qr = node('img', '');
+    qr.src = details.qr;
+    qr.alt = 'QR de Yape';
+    qr.width = 180;
+    paymentInstructions.append(qr);
+  }
+  paymentInstructions.append(node('p', 'Conserva tu comprobante para la confirmación del pago.'));
+}
+paymentSelect.onchange = async () => showPayment((await paymentMethods)?.[paymentSelect.value]);
+
 checkout.addEventListener('submit', async event => {
   event.preventDefault();
   const button = checkout.querySelector('button');
   button.disabled = true;
   status.textContent = '';
   try {
+    const methods = await paymentMethods;
+    if (!methods) throw new Error('No pudimos cargar los métodos de pago. Recarga la tienda.');
+    if (!checkout.reportValidity()) return;
     const input = Object.fromEntries(new FormData(checkout));
     const items = catalog.filter(product => cart[product.id]).map(product => ({ id: product.id, quantity: cart[product.id] }));
     const response = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...input, items }) });
@@ -187,6 +228,7 @@ checkout.addEventListener('submit', async event => {
     }
     cart = {};
     checkout.reset();
+    showPayment(methods[input.payment_method]);
     renderCart();
     status.textContent = 'Pedido registrado. Tu código es ' + result.id + '.';
     await loadCatalog().catch(() => {});

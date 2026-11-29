@@ -33,6 +33,8 @@ try {
   const orderColumns = db.prepare('PRAGMA table_info(orders)').all();
   if (!orderColumns.some(column => column.name === 'customer_id')) db.exec('ALTER TABLE orders ADD COLUMN customer_id INTEGER');
   if (!orderColumns.some(column => column.name === 'delivered_at')) db.exec('ALTER TABLE orders ADD COLUMN delivered_at TEXT');
+  if (!orderColumns.some(column => column.name === 'payment_method')) db.exec('ALTER TABLE orders ADD COLUMN payment_method TEXT');
+  if (!orderColumns.some(column => column.name === 'payment_confirmed')) db.exec('ALTER TABLE orders ADD COLUMN payment_confirmed INTEGER NOT NULL DEFAULT 0');
   db.exec('CREATE INDEX IF NOT EXISTS orders_customer ON orders(customer_id, created)');
   const staffSchema = db.prepare("SELECT sql FROM sqlite_schema WHERE name = 'staff'").get().sql;
   if (!staffSchema.includes("'delivery'")) {
@@ -95,11 +97,35 @@ async function body(req) {
   return input;
 }
 
+const yape = process.env.YAPE_NUMBER?.trim();
+const bcpAccount = process.env.BCP_ACCOUNT?.trim();
+const bcpCci = process.env.BCP_CCI?.trim();
+let yapeQr;
+if (process.env.YAPE_QR_PATH) {
+  try {
+    const image = readFileSync(process.env.YAPE_QR_PATH);
+    if (image.length <= 2000000 && image.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) yapeQr = image;
+    else console.warn('El QR de Yape debe ser un PNG de hasta 2 MB.');
+  } catch {
+    console.warn('No se pudo leer la imagen del QR de Yape.');
+  }
+}
+const paymentMethods = {
+  ...(/^9[0-9]{8}$/.test(yape ?? '') ? { yape: { label: 'Yape', number: yape, qr: yapeQr ? '/yape-qr.png' : null } } : {}),
+  ...(/^[0-9]{14}$/.test(bcpAccount ?? '') && /^[0-9]{20}$/.test(bcpCci ?? '')
+    ? { bcp: { label: 'Transferencia BCP', account: bcpAccount, cci: bcpCci } } : {})
+};
+
 function createOrder(input, customerId) {
   const name = clean(input.name, 80);
   const contact = clean(input.contact, 30);
   if (!name || !/^\+?[\d -]{7,24}$/.test(contact)) fail('Completa tu nombre y un teléfono válido.');
   if (!Array.isArray(input.items) || !input.items.length || input.items.length > 50) fail('Revisa tu carrito.');
+  const method = input.payment_method ?? null;
+  if ((method === null && Object.keys(paymentMethods).length) ||
+      (method !== null && (typeof method !== 'string' || !Object.hasOwn(paymentMethods, method)))) {
+    fail('Selecciona un método de pago disponible.');
+  }
   const quantities = new Map();
   for (const item of input.items) {
     if (!integer(item?.id, Number.MAX_SAFE_INTEGER) || !integer(item?.quantity, 99) || !item.quantity) fail('Cantidad inválida.');
@@ -116,7 +142,7 @@ function createOrder(input, customerId) {
       items.push({ name: product.name, price: product.price, quantity });
     }
     const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    db.prepare('INSERT INTO orders(id, name, contact, items, total, customer_id) VALUES (?, ?, ?, ?, ?, ?)').run(id, name, contact, JSON.stringify(items), total, customerId);
+    db.prepare('INSERT INTO orders(id, name, contact, items, total, customer_id, payment_method) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, name, contact, JSON.stringify(items), total, customerId, method);
     db.exec('COMMIT');
     return { id, total };
   } catch (error) {
@@ -172,6 +198,11 @@ const server = createServer(async (req, res) => {
     }
     if (path.startsWith('/api/customer/')) return await handleCustomer(path, req, res, json);
     if (method === 'GET' && path === '/api/products') return json(products());
+    if (method === 'GET' && path === '/api/payment-methods') return json(paymentMethods);
+    if (method === 'GET' && path === '/yape-qr.png' && paymentMethods.yape?.qr) {
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
+      return res.end(yapeQr);
+    }
     if (method === 'POST' && path === '/api/orders') {
       const input = await body(req);
       return json(createOrder(input, customerSession(db, req)?.id ?? null), 201);
@@ -324,8 +355,18 @@ const server = createServer(async (req, res) => {
       if (method === 'GET' && path === '/api/admin/orders') {
         const query = user.role === 'delivery'
           ? "SELECT id, name, contact, items, total, status FROM orders WHERE status IN ('Listo para envío','Enviado','Entregado') ORDER BY created DESC"
-          : 'SELECT id, name, contact, items, total, status FROM orders ORDER BY created DESC';
+          : 'SELECT id, name, contact, items, total, status, payment_method, payment_confirmed FROM orders ORDER BY created DESC';
         return json(db.prepare(query).all().map(order => ({ ...order, items: JSON.parse(order.items) })));
+      }
+      const paymentOrder = path.match(/^\/api\/admin\/orders\/([A-F0-9]{16})\/payment$/);
+      if (method === 'PATCH' && paymentOrder) {
+        if (!['boss', 'admin'].includes(user.role)) fail('Tu cuenta no puede confirmar pagos.', 403);
+        const { confirmed } = await body(req);
+        if (typeof confirmed !== 'boolean') fail('Selecciona un estado de pago válido.');
+        const change = db.prepare('UPDATE orders SET payment_confirmed = ? WHERE id = ? AND payment_method IS NOT NULL')
+          .run(Number(confirmed), paymentOrder[1]);
+        if (!change.changes) fail('No se encontró un pedido con método de pago.', 404);
+        return json({ ok: true });
       }
       const order = path.match(/^\/api\/admin\/orders\/([A-F0-9]{16})$/);
       if (method === 'PATCH' && order) {

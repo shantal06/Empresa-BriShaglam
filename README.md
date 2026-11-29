@@ -47,3 +47,8 @@ El informe se muestra dentro del Dashboard cuando el panel se sirve por HTTPS. E
 ## Verificación de calidad
 
 Ejecuta `npm test` antes de publicar. Consulta [CALIDAD.md](CALIDAD.md) para el alcance y los criterios de aceptación.
+
+
+## Pagos coordinados
+
+Configura `YAPE_NUMBER`, `BCP_ACCOUNT` y `BCP_CCI` en el entorno del servidor. Para mostrar el QR original de Yape configura `YAPE_QR_PATH` con la ruta al PNG (hasta 2 MB). Jefatura y administración confirman el pago desde Pedidos. La tienda guarda el método y muestra el estado de confirmación en Mis pedidos. El pago se realiza fuera de la tienda. Sin métodos configurados, el pedido sigue disponible para coordinación manual.

@@ -16,7 +16,8 @@ before(async () => {
   directory = await mkdtemp(join(tmpdir(), 'brisha-quality-'));
   server = spawn(process.execPath, ['server.js'], {
     env: { ...process.env, PORT: '0', DATA_DIR: directory, ADMIN_EMAIL: 'jefa@example.test',
-      ADMIN_PASSWORD: password, SECURE_COOKIES: '0', POWER_BI_EMBED_URL: '' },
+      ADMIN_PASSWORD: password, SECURE_COOKIES: '0', POWER_BI_EMBED_URL: '',
+      YAPE_NUMBER: '999999999', BCP_ACCOUNT: '12345678901234', BCP_CCI: '12345678901234567890', YAPE_QR_PATH: '' },
     stdio: ['ignore', 'pipe', 'inherit']
   });
   const lines = createInterface({ input: server.stdout });
@@ -92,13 +93,22 @@ test('pedido concurrente conserva stock y restringe el historial al titular', as
   } }));
   const owner = await register(1);
   const other = await register(2);
-  const input = { name: 'Clienta', contact: '987654321', items: [{ id: product.id, quantity: 1 }] };
+  const input = { name: 'Clienta', contact: '987654321', payment_method: 'yape', items: [{ id: product.id, quantity: 1 }] };
+  assert.deepEqual(Object.keys(await (await request('/api/payment-methods', 200)).json()), ['yape', 'bcp']);
+  await request('/api/orders', 400, { cookie: owner, data: { ...input, payment_method: 'plin' } });
   const responses = await Promise.all(Array.from({ length: 2 }, () => fetch(base + '/api/orders', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: owner }, body: JSON.stringify(input)
   })));
   assert.deepEqual(responses.map(r => r.status).sort(), [201, 409]);
   const orders = await (await request('/api/customer/orders', 200, { cookie: owner })).json();
   assert.equal(orders.length, 1);
+  assert.equal(orders[0].payment_method, 'yape');
+  assert.equal(orders[0].payment_confirmed, 0);
+  const paymentPath = '/api/admin/orders/' + orders[0].id + '/payment';
+  await request(paymentPath, 401, { cookie: owner, method: 'PATCH', data: { confirmed: true } });
+  await request(paymentPath, 200, { cookie: boss, method: 'PATCH', data: { confirmed: true } });
+  const [paid] = await (await request('/api/customer/orders', 200, { cookie: owner })).json();
+  assert.equal(paid.payment_confirmed, 1);
   assert.deepEqual(await (await request('/api/customer/orders', 200, { cookie: other })).json(), []);
   assert.equal((await (await request('/api/products', 200)).json())[0].stock, 0);
 });

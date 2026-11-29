@@ -342,6 +342,24 @@ async function load() {
     const items = node('ul', '', 'order-lines');
     items.append(...order.items.map(item => node('li', item.quantity + ' × ' + item.name)));
     copy.append(node('strong', order.id + ' · ' + money(order.total)), node('p', order.name + ' · ' + order.contact), items);
+    if (order.payment_method) {
+      const paymentLabel = order.payment_method === 'yape' ? 'Yape' : 'Transferencia BCP';
+      const paymentState = node('p', paymentLabel + ' · ' + (order.payment_confirmed ? 'Pago confirmado' : 'Pago pendiente'));
+      copy.append(paymentState);
+      if (canManageInventory) {
+        const paymentButton = node('button', order.payment_confirmed ? 'Marcar pago pendiente' : 'Confirmar pago', 'quiet');
+        paymentButton.onclick = async () => {
+          paymentButton.disabled = true;
+          try {
+            await request('admin/orders/' + order.id + '/payment', 'PATCH', { confirmed: !order.payment_confirmed });
+            await load();
+            status.textContent = 'Estado del pago actualizado.';
+          } catch (error) { status.textContent = error.message; }
+          finally { paymentButton.disabled = false; }
+        };
+        copy.append(paymentButton);
+      }
+    }
     const label = node('label', 'Estado del pedido', 'order-state');
     const select = node('select', '');
     const nextDeliveryState = { 'Listo para envío': 'Enviado', Enviado: 'Entregado' }[order.status];

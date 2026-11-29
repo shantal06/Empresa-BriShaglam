@@ -28,6 +28,10 @@ async function loadOrders() {
       const date = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'medium' })
         .format(new Date(order.created.replace(' ', 'T') + 'Z'));
       row.textContent = order.id + ' · ' + date + ' · ' + order.status;
+      if (order.payment_method) {
+        row.textContent += ' · ' + (order.payment_method === 'yape' ? 'Yape' : 'Transferencia BCP') +
+          ' · ' + (order.payment_confirmed ? 'Pago confirmado' : 'Pago pendiente');
+      }
       return row;
     }));
     if (!orders.length) list.textContent = 'Los pedidos que hagas con tu sesión iniciada aparecerán aquí.';

@@ -81,7 +81,7 @@ export function createCustomerHandler(db, body, fail) {
     if (req.method === 'GET' && path === '/api/customer/orders') {
       const user = customerSession(db, req);
       if (!user) fail('Inicia sesión.', 401);
-      return json(db.prepare('SELECT id, total, status, created FROM orders WHERE customer_id = ? ORDER BY created DESC').all(user.id));
+      return json(db.prepare('SELECT id, total, status, created, payment_method, payment_confirmed FROM orders WHERE customer_id = ? ORDER BY created DESC').all(user.id));
     }
     if (req.method === 'POST' && path === '/api/customer/logout') {
       if (token) db.prepare('DELETE FROM customer_sessions WHERE token = ?').run(hash(token));
