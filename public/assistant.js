@@ -6,6 +6,7 @@ const options = document.getElementById('assistant-options');
 const search = document.getElementById('search');
 
 const guides = [
+  { label: 'Mi cuenta', terms: /cuenta|registr|contrasena|sesion/, answer: 'Puedes crear tu cuenta, iniciar sesión o recuperar tu contraseña desde Mi cuenta.', action: 'Abrir Mi cuenta', href: '/cuenta' },
   { label: 'Ver catálogo', terms: /catalogo|producto|precio|buscar|comprar/, answer: 'En el catálogo puedes buscar por nombre y filtrar por categoría.', action: 'Ir al catálogo', category: 'Todo' },
   { label: 'Explorar boxes', terms: /\bbox\b|boxes|caja|regalo/, answer: 'En la categoría Boxes puedes ver los combos disponibles y sus precios.', action: 'Ver boxes', category: 'Boxes' },
   { label: 'Hacer un pedido', terms: /pedido|pagar|pago|yape/, answer: 'Agrega productos a tu bolsa, ingresa tu nombre y celular y registra el pedido. Brisha Glam coordinará contigo el pago y la entrega.', action: 'Abrir mi bolsa', cart: true },
@@ -42,6 +43,7 @@ function answer(question, guide) {
     action.textContent = guide.action;
     action.onclick = () => {
       setOpen(false, false);
+      if (guide.href) { window.location.assign(guide.href); return; }
       if (guide.cart) {
         document.getElementById('open-cart').click();
         return;

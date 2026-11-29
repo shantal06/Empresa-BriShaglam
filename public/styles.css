@@ -97,3 +97,60 @@ form:not([method=dialog]){display:grid;gap:14px}label{display:grid;gap:5px;font-
   .dashboard-layout { grid-template-columns: minmax(0, 1fr); }
   .dashboard-sidebar nav { display: flex; flex-wrap: wrap; }
 }
+
+.store-top { background: #fffaf9; }
+.store-brand { display: flex; gap: .55rem; align-items: center; }
+.store-brand span { color: var(--ink); }
+.storefront .hero {
+  background: radial-gradient(ellipse at 0% 0%, #813754 0, #531d33 55%, #411629 100%);
+  color: #fff8fa;
+}
+.storefront .hero-copy > p, .storefront .hero-copy .eyebrow { color: #f5dce5; }
+.storefront .hero-copy em { color: #f4b6cb; }
+.hero-actions { display: flex; align-items: center; gap: .75rem 1.3rem; flex-wrap: wrap; }
+.hero-actions .button { background: #f7dbe5; color: #451a2a; }
+.hero-actions .button:hover { background: white; }
+.hero-link { text-decoration: underline; text-underline-offset: .22em; }
+.collections { padding-top: 1rem; }
+.collections h2, .store-shipping h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
+.collection-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin-top: 1rem; }
+.collection-grid a {
+  display: grid;
+  align-content: start;
+  gap: .35rem;
+  padding: clamp(.75rem, 2.2vw, 1.45rem);
+  border-radius: 1rem;
+  background: #faedf1;
+  border: 1px solid var(--line);
+}
+.collection-grid a:nth-child(even) { background: #f7dfe8; }
+.collection-grid a:hover { border-color: #ae5678; background: #f5d5e1; }
+.collection-grid strong { font: clamp(1.1rem, 3vw, 1.65rem) var(--serif); }
+.collection-grid span, .store-status, .store-shipping p { color: var(--muted); }
+.collection-grid span { font-size: .83rem; }
+.catalog-controls { display: flex; flex-wrap: wrap; gap: .75rem; width: min(100%, 30rem); }
+.catalog-controls label { flex: 1 1 9rem; }
+.storefront .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.store-shipping {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 1.2rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  margin-bottom: 2rem;
+  background: #f7e5eb;
+}
+.store-shipping p { margin: .5rem 0 0; }
+.storefront footer { padding-bottom: 3rem; }
+@media (max-width: 680px) {
+  .store-brand span { display: none; }
+  .collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .storefront .hero { min-height: 0; }
+  .storefront .hero-art { min-height: 220px; }
+  .storefront .catalog-head { gap: .65rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+}

@@ -1,24 +1,45 @@
 <!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#451a2a"><title>Brisha Glam | Maquillaje y boxes</title><link rel="stylesheet" href="/styles.css"><script type="module" src="/shop.js"></script><script type="module" src="/assistant.js"></script></head>
-<body>
-<header class="top"><div class="shell nav">
-<a href="/" class="brand"><img class="brand-logo" src="/logo.webp" alt="Brisha Glam" width="64" height="64"></a>
+<body class="storefront">
+<header class="top store-top"><div class="shell nav">
+<a href="/" class="brand store-brand" aria-label="Brisha Glam, inicio"><img class="brand-logo" src="/logo.webp" alt="" width="64" height="64"><span>Brisha Glam</span></a>
 <nav aria-label="Navegación"><a href="#catalogo">Catálogo</a><a href="/cuenta">Mi cuenta</a><a class="cart-toggle" href="#carrito" id="open-cart">Mi bolsa <span id="cart-count">0</span></a></nav>
 </div></header>
 <main>
 <section class="shell hero">
-<div class="hero-copy"><p class="eyebrow">MAQUILLAJE · REGALOS · CUIDADO PERSONAL</p><h1>Un detalle que<br><em>hace brillar.</em></h1><p>Descubre boxes de maquillaje y productos de belleza para consentirte o sorprender a alguien especial.</p><a class="button" href="#catalogo">Explorar catálogo <span aria-hidden="true">↗</span></a></div>
+<div class="hero-copy">
+<p class="eyebrow">MAQUILLAJE Y BELLEZA</p>
+<h1>Un detalle que <em>hace brillar.</em></h1>
+<p>Descubre el maquillaje ideal para resaltar tu belleza. Encuentra tus favoritos y boxes para regalar.</p>
+<div class="hero-actions"><a class="button" href="#catalogo" data-category="Todo">Explorar catálogo</a><a class="hero-link" href="#catalogo" data-category="Boxes">Ver boxes ↗</a></div>
+</div>
 <div class="hero-art" role="img" aria-label="Box de maquillaje Brisha Glam"></div>
 </section>
-<div class="shipping" id="envios" tabindex="-1">◇ &nbsp; Envíos a nivel nacional &nbsp; · &nbsp; Perú</div>
-<section class="shell catalog" id="catalogo">
-<div class="catalog-head"><h2>Catálogo</h2><label class="search">Buscar productos<input type="search" id="search" placeholder="Ej. perfume o box"></label></div>
-<div class="filters" id="filters" aria-label="Categorías"></div><p id="catalog-status" role="status"></p><div id="products" class="grid"></div>
+<section class="shell collections" aria-labelledby="collections-title">
+<h2 id="collections-title">Compra por categoría</h2>
+<div class="collection-grid">
+<a href="#catalogo" data-category="Boxes"><strong>Boxes</strong><span>Detalles para regalar</span></a>
+<a href="#catalogo" data-category="Maquillaje"><strong>Maquillaje</strong><span>Labios, rostro y ojos</span></a>
+<a href="#catalogo" data-category="Cuidado personal"><strong>Cuidado personal</strong><span>Perfumes y cuidado diario</span></a>
+<a href="#catalogo" data-category="Accesorios"><strong>Accesorios</strong><span>Brochas, esponjas y más</span></a>
+</div>
+</section>
+<section class="shell catalog" id="catalogo" tabindex="-1">
+<div class="catalog-head"><h2>Catálogo</h2><div class="catalog-controls"><label class="search">Buscar productos<input type="search" id="search" placeholder="Ej. perfume o box"></label><label>Ordenar<select id="sort"><option value="recent">Más recientes</option><option value="low">Menor precio</option><option value="high">Mayor precio</option></select></label></div></div>
+<div class="filters" id="filters" aria-label="Categorías"></div>
+<p id="catalog-status" class="store-status" role="status">Cargando catálogo…</p>
+<button type="button" id="clear-filters" class="quiet" hidden>Limpiar filtros</button>
+<button type="button" id="retry-catalog" class="quiet" hidden>Volver a cargar</button>
+<div id="products" class="grid"></div>
+</section>
+<section class="shell store-shipping" id="envios" tabindex="-1">
+<div><h2>Envíos a todo el Perú</h2><p>Agrega tus productos a la bolsa y registra tu pedido. Coordinaremos contigo el pago y la entrega.</p></div>
+<a href="/cuenta" class="quiet">Ir a Mi cuenta ↗</a>
 </section>
 </main>
 <footer><div class="shell nav"><a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Brisha Glam" width="64" height="64"></a><a href="/admin">Acceso al panel</a></div></footer>
-<dialog id="carrito"><div class="drawer"><div class="drawer-head"><h2>Mi bolsa</h2><form method="dialog"><button aria-label="Cerrar bolsa" class="quiet">✕</button></form></div><div id="cart-items"></div><form id="checkout" hidden><p class="total">Subtotal <strong id="total"></strong></p><p>Coordinaremos contigo el envío y el pago.</p><label>Nombre <input name="name" autocomplete="name" maxlength="80" required></label><label>Celular <input name="contact" type="tel" autocomplete="tel" maxlength="30" required></label><button class="button">Registrar pedido</button></form><p id="cart-status" role="status"></p></div></dialog>
+<dialog id="carrito" aria-labelledby="bag-title"><div class="drawer"><div class="drawer-head"><h2 id="bag-title">Mi bolsa</h2><form method="dialog"><button aria-label="Cerrar bolsa" class="quiet">✕</button></form></div><div id="cart-items"></div><form id="checkout" hidden><p class="total">Subtotal <strong id="total"></strong></p><p>Coordinaremos contigo el envío y el pago.</p><label>Nombre <input name="name" autocomplete="name" maxlength="80" required></label><label>Celular <input name="contact" type="tel" autocomplete="tel" maxlength="30" required></label><button class="button">Registrar pedido</button></form><p id="cart-status" role="status"></p></div></dialog>
 <button type="button" id="assistant-toggle" class="button assistant-toggle" aria-expanded="false" aria-controls="assistant">Ayuda de Brisha</button>
 <aside id="assistant" class="surface assistant" aria-labelledby="assistant-title" hidden>
 <div class="drawer-head"><h2 id="assistant-title">Ayuda de Brisha</h2><button type="button" id="assistant-close" class="quiet" aria-label="Cerrar ayuda">✕</button></div>

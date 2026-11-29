@@ -8,6 +8,8 @@ const node = (tag, value, className) => {
 };
 
 let catalog = [];
+let catalogState = 'loading';
+const normalize = value => value.toLocaleLowerCase('es').normalize('NFD').replace(/\p{Diacritic}/gu, '');
 let category = 'Todo';
 let cart = {};
 try {
@@ -18,6 +20,11 @@ const categories = ['Todo', 'Boxes', 'Maquillaje', 'Cuidado personal', 'Accesori
 const dialog = get('carrito');
 const checkout = get('checkout');
 const status = get('cart-status');
+const searchInput = get('search');
+const sortInput = get('sort');
+const catalogStatus = get('catalog-status');
+const clearFilters = get('clear-filters');
+const retry = get('retry-catalog');
 const filterButtons = categories.map(name => {
   const button = node('button', name);
   button.addEventListener('click', () => { category = name; renderCatalog(); });
@@ -26,11 +33,22 @@ const filterButtons = categories.map(name => {
 get('filters').append(...filterButtons);
 
 function renderCatalog() {
-  const search = get('search').value.trim().toLocaleLowerCase('es');
+  const search = normalize(searchInput.value.trim());
   filterButtons.forEach(button => button.setAttribute('aria-pressed', String(button.textContent === category)));
   const matches = catalog.filter(product => (category === 'Todo' || product.category === category) &&
-    [product.name, product.category, product.description].join(' ').toLocaleLowerCase('es').includes(search));
-  get('catalog-status').textContent = matches.length ? '' : catalog.length ? 'No encontramos productos con esos filtros.' : 'Pronto encontrarás aquí nuestros productos.';
+    normalize([product.name, product.category, product.description].join(' ')).includes(search));
+  const sort = sortInput.value;
+  if (sort === 'low') matches.sort((a, b) => a.price - b.price);
+  if (sort === 'high') matches.sort((a, b) => b.price - a.price);
+  clearFilters.hidden = catalogState !== 'ready' || (!search && category === 'Todo' && sort === 'recent');
+  retry.hidden = catalogState !== 'error';
+  if (catalogState !== 'ready') {
+    catalogStatus.textContent = catalogState === 'loading' ? 'Cargando catálogo…' : 'No pudimos actualizar el catálogo.';
+  } else if (matches.length) {
+    catalogStatus.textContent = matches.length === 1 ? '1 producto' : matches.length + ' productos';
+  } else {
+    catalogStatus.textContent = catalog.length ? 'No encontramos productos con esos filtros.' : 'Pronto encontrarás aquí nuestros productos.';
+  }
   get('products').replaceChildren(...matches.map(product => {
     const card = node('article', '', 'card');
     const placeholder = node('div', '◇', 'product-placeholder');
@@ -90,18 +108,52 @@ function renderCart() {
     row.append(node('span', product.name), controls, node('strong', money(product.price * amount)));
     return row;
   }));
-  if (!selected.length) get('cart-items').append(node('p', 'Tu bolsa está vacía.'));
+  if (!selected.length) {
+    const browse = node('button', 'Ir al catálogo', 'quiet');
+    browse.onclick = () => {
+      dialog.close();
+      get('catalogo').focus();
+      get('catalogo').scrollIntoView();
+    };
+    get('cart-items').append(node('p', 'Tu bolsa está vacía.'), browse);
+  }
 }
 
 async function loadCatalog() {
-  const response = await fetch('/api/products');
-  if (!response.ok) throw new Error('No pudimos cargar el catálogo.');
-  catalog = await response.json();
+  catalogState = 'loading';
   renderCatalog();
-  renderCart();
+  try {
+    const response = await fetch('/api/products');
+    if (!response.ok) throw new Error('No pudimos cargar el catálogo.');
+    catalog = await response.json();
+    catalogState = 'ready';
+    renderCart();
+  } catch {
+    catalogState = 'error';
+  }
+  renderCatalog();
 }
-get('search').addEventListener('input', renderCatalog);
-get('open-cart').addEventListener('click', event => { event.preventDefault(); dialog.showModal(); });
+searchInput.addEventListener('input', renderCatalog);
+sortInput.addEventListener('change', renderCatalog);
+clearFilters.onclick = () => {
+  category = 'Todo';
+  searchInput.value = '';
+  sortInput.value = 'recent';
+  renderCatalog();
+  searchInput.focus();
+};
+retry.onclick = loadCatalog;
+for (const link of document.querySelectorAll('[data-category]')) {
+  link.addEventListener('click', () => {
+    category = link.dataset.category;
+    searchInput.value = '';
+    renderCatalog();
+  });
+}
+get('open-cart').addEventListener('click', event => {
+  event.preventDefault();
+  if (!dialog.open) dialog.showModal();
+});
 checkout.addEventListener('submit', async event => {
   event.preventDefault();
   const button = checkout.querySelector('button');
@@ -125,4 +177,5 @@ checkout.addEventListener('submit', async event => {
     status.textContent = error.message;
   } finally { button.disabled = false; }
 });
-loadCatalog().catch(error => { get('catalog-status').textContent = error.message; });
+renderCart();
+loadCatalog();
