@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { after, before, test } from 'node:test';
+
+const password = 'test-password-2026';
+let server;
+let directory;
+let base;
+
+before(async () => {
+  directory = await mkdtemp(join(tmpdir(), 'brisha-quality-'));
+  server = spawn(process.execPath, ['server.js'], {
+    env: { ...process.env, PORT: '0', DATA_DIR: directory, ADMIN_EMAIL: 'jefa@example.test',
+      ADMIN_PASSWORD: password, SECURE_COOKIES: '0', POWER_BI_EMBED_URL: '' },
+    stdio: ['ignore', 'pipe', 'inherit']
+  });
+  const lines = createInterface({ input: server.stdout });
+  try {
+    const [line] = await once(lines, 'line', { signal: AbortSignal.timeout(5000) });
+    base = line.match(/http:\/\/localhost:\d+/)?.[0];
+    assert.ok(base, line);
+  } finally {
+    lines.close();
+  }
+});
+
+after(async () => {
+  if (server && server.exitCode === null && server.signalCode === null) {
+    const exited = once(server, 'exit');
+    server.kill();
+    await exited;
+  }
+  if (directory) await rm(directory, { recursive: true, force: true });
+});
+
+async function request(path, expected, { data, method = data === undefined ? 'GET' : 'POST', cookie } = {}) {
+  const headers = {};
+  if (data !== undefined) headers['Content-Type'] = 'application/json';
+  if (cookie) headers.Cookie = cookie;
+  const response = await fetch(base + path, {
+    method, headers, body: data === undefined ? undefined : JSON.stringify(data)
+  });
+  assert.equal(response.status, expected, path + ' ' + await response.clone().text());
+  return response;
+}
+
+const session = response => response.headers.get('set-cookie').split(';')[0];
+const staffLogin = async username => session(await request('/api/admin/login', 200, { data: { username, password } }));
+const bossLogin = () => staffLogin('jefa@example.test');
+
+test('tienda, cuenta y panel responden y rechazan datos o accesos inválidos', async () => {
+  for (const path of ['/', '/cuenta', '/admin']) await request(path, 200);
+  await request('/api/admin/customers', 401);
+  await request('/api/admin/login', 400, { data: [] });
+  await request('/api/orders', 400, { data: null });
+  await request('/api/admin/login', 401, { data: { password } });
+  assert.deepEqual(await (await request('/api/products', 200)).json(), []);
+});
+
+test('permisos de jefatura, correo del personal y artículos ocultos', async () => {
+  const boss = await bossLogin();
+  await request('/api/admin/staff', 201, { cookie: boss, data: {
+    username: 'equipo+ventas@example.test', name: 'Equipo', role: 'seller', password
+  } });
+  const seller = await staffLogin('equipo+ventas@example.test');
+  for (const path of ['/api/admin/sales.csv', '/api/admin/customers', '/api/admin/power-bi']) {
+    await request(path, 403, { cookie: seller });
+  }
+  await request('/api/admin/products', 200, { cookie: boss, data: {
+    name: 'Fragancia', category: 'Perfumes', price: 2500, stock: 1
+  } });
+  const [product] = await (await request('/api/products', 200)).json();
+  const path = '/api/admin/products/' + product.id;
+  await request(path, 403, { cookie: seller, method: 'PATCH', data: { published: false } });
+  await request(path, 200, { cookie: boss, method: 'PATCH', data: { published: false } });
+  assert.deepEqual(await (await request('/api/products', 200)).json(), []);
+});
+
+test('pedido concurrente conserva stock y restringe el historial al titular', async () => {
+  const boss = await bossLogin();
+  await request('/api/admin/products', 200, { cookie: boss, data: {
+    name: 'Box de prueba', category: 'Boxes', price: 5000, stock: 1
+  } });
+  const [product] = await (await request('/api/products', 200)).json();
+  const register = async digit => session(await request('/api/customer/register', 201, { data: {
+    name: 'Clienta', email: digit + '@example.test', phone: '98765432' + digit, password
+  } }));
+  const owner = await register(1);
+  const other = await register(2);
+  const input = { name: 'Clienta', contact: '987654321', items: [{ id: product.id, quantity: 1 }] };
+  const responses = await Promise.all(Array.from({ length: 2 }, () => fetch(base + '/api/orders', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: owner }, body: JSON.stringify(input)
+  })));
+  assert.deepEqual(responses.map(r => r.status).sort(), [201, 409]);
+  const orders = await (await request('/api/customer/orders', 200, { cookie: owner })).json();
+  assert.equal(orders.length, 1);
+  assert.deepEqual(await (await request('/api/customer/orders', 200, { cookie: other })).json(), []);
+  assert.equal((await (await request('/api/products', 200)).json())[0].stock, 0);
+});

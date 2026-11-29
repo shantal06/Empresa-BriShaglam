@@ -43,3 +43,7 @@ En **Dashboard → Power BI** puedes descargar `brisha-ventas.csv`. Incluye fech
 En Power BI Service, abre el informe publicado en tu área de trabajo y elige **Archivo → Insertar informe → Sitio web o portal**. Copia el enlace seguro de `app.powerbi.com/reportEmbed`. En Brisha Glam, entra como jefatura y abre **Dashboard → Power BI → Configurar informe**. Pega el enlace y pulsa **Guardar informe**. Se guarda en la base de datos de la tienda. En instalaciones administradas también puedes usar la variable opcional `POWER_BI_EMBED_URL` como valor inicial.
 
 El informe se muestra dentro del Dashboard cuando el panel se sirve por HTTPS. En la dirección local HTTP, usa **Abrir Power BI**. Microsoft valida la sesión y los permisos del informe. Usa el enlace privado de inserción.
+
+## Verificación de calidad
+
+Ejecuta `npm test` antes de publicar. Consulta [CALIDAD.md](CALIDAD.md) para el alcance y los criterios de aceptación.

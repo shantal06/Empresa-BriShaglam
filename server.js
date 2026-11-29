@@ -78,12 +78,21 @@ const matches = (left, right) => timingSafeEqual(Buffer.from(left, 'hex'), Buffe
 
 async function body(req) {
   if (!req.headers['content-type']?.startsWith('application/json')) fail('Formato inválido.', 415);
-  let raw = '';
+  const chunks = [];
+  let bytes = 0;
   for await (const chunk of req) {
-    raw += chunk;
-    if (raw.length > 30000) fail('Solicitud demasiado grande.', 413);
+    bytes += chunk.length;
+    if (bytes > 30000) fail('Solicitud demasiado grande.', 413);
+    chunks.push(chunk);
   }
-  try { return JSON.parse(raw) ?? {}; } catch { fail('Solicitud inválida.'); }
+  let input;
+  try {
+    input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    fail('Solicitud inválida.');
+  }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) fail('Envía un objeto JSON.');
+  return input;
 }
 
 function createOrder(input, customerId) {
@@ -141,7 +150,7 @@ if (process.env.POWER_BI_EMBED_URL && !powerBiUrl) {
 const contentPolicy = "default-src 'self'; img-src 'self' https:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const handleCustomer = createCustomerHandler(db, body, fail);
 const files = new Map([['/password-visibility.js', ['password-visibility.js', 'text/javascript']],['/cuenta', ['account.html', 'text/html']], ['/account.js', ['account.js', 'text/javascript']], ['/', ['index.html', 'text/html']], ['/admin', ['admin.html', 'text/html']], ['/styles.css', ['styles.css', 'text/css']], ['/shop.js', ['shop.js', 'text/javascript']], ['/admin.js', ['admin.js', 'text/javascript']], ['/hero.webp', ['hero.webp', 'image/webp']], ['/logo.webp', ['logo.webp', 'image/webp']], ['/assistant.js', ['assistant.js', 'text/javascript']]]);
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Security-Policy', contentPolicy);
   const json = (data, status = 200) => {
@@ -174,8 +183,8 @@ createServer(async (req, res) => {
       const address = req.socket.remoteAddress;
       const attempt = attempts.get(address) || { count: 0, until: now + 600000 };
       if (attempt.count >= 10) fail('Demasiados intentos. Intenta más tarde.', 429);
-      const identifier = clean(input.username, 254).toLowerCase();
-      const isBoss = bossEmail ? identifier === bossEmail : !identifier || identifier === 'jefe';
+      const identifier = typeof input.username === 'string' ? input.username.trim().toLowerCase() : '';
+      const isBoss = identifier === (bossEmail || 'jefe');
       const username = isBoss ? 'jefe' : identifier;
       const supplied = typeof input.password === 'string' && input.password.length <= 128 ? input.password : '';
       const staff = db.prepare('SELECT * FROM staff WHERE username = ? AND active = 1').get(username);
@@ -373,4 +382,7 @@ createServer(async (req, res) => {
     if (!error.status) console.error(error);
     json({ error: error.status ? error.message : 'Ocurrió un error en el servidor.' }, error.status || 500);
   }
-}).listen(Number(process.env.PORT || 3000), () => console.log('Brisha Glam está lista.'));
+});
+server.listen(Number(process.env.PORT || 3000), () => {
+  console.log('Brisha Glam está lista en http://localhost:' + server.address().port);
+});
