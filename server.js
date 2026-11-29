@@ -21,6 +21,9 @@ db.exec(`
     id INTEGER PRIMARY KEY, channel TEXT NOT NULL CHECK(channel IN ('TikTok','WhatsApp','Instagram')),
     total INTEGER NOT NULL CHECK(total > 0), sold_on TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS payment_receipts (
+    order_id TEXT PRIMARY KEY, mime TEXT NOT NULL, image BLOB NOT NULL, revision TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS staff_sessions (token TEXT PRIMARY KEY, expires INTEGER NOT NULL, username TEXT NOT NULL);
 `);
 
@@ -126,6 +129,7 @@ function createOrder(input, customerId) {
       (method !== null && (typeof method !== 'string' || !Object.hasOwn(paymentMethods, method)))) {
     fail('Selecciona un método de pago disponible.');
   }
+  if (method && !customerId) fail('Inicia sesión para registrar el pedido y subir tu comprobante.', 401);
   const quantities = new Map();
   for (const item of input.items) {
     if (!integer(item?.id, Number.MAX_SAFE_INTEGER) || !integer(item?.quantity, 99) || !item.quantity) fail('Cantidad inválida.');
@@ -195,6 +199,34 @@ const server = createServer(async (req, res) => {
       try { data = readFileSync(new URL(`./public/${file}`, import.meta.url)); } catch (error) { if (error.code === 'ENOENT') fail('Página no encontrada.', 404); throw error; }
       res.writeHead(200, { 'Content-Type': type.startsWith('text/') ? `${type}; charset=utf-8` : type });
       return res.end(data);
+    }
+    const customerReceipt = path.match(/^\/api\/customer\/orders\/([A-F0-9]{16})\/receipt$/);
+    if (customerReceipt && method === 'PUT') {
+      const user = customerSession(db, req);
+      if (!user) fail('Inicia sesión.', 401);
+      const orderId = customerReceipt[1];
+      const order = db.prepare('SELECT payment_confirmed FROM orders WHERE id = ? AND customer_id = ? AND payment_method IS NOT NULL').get(orderId, user.id);
+      if (!order) fail('Pedido no encontrado.', 404);
+      if (order.payment_confirmed) fail('El pago ya fue confirmado.', 409);
+      const mime = req.headers['content-type'];
+      if (!['image/png', 'image/jpeg'].includes(mime)) fail('Selecciona una imagen PNG o JPG.', 415);
+      const chunks = [];
+      let bytes = 0;
+      for await (const chunk of req) {
+        bytes += chunk.length;
+        if (bytes > 5 * 1024 * 1024) fail('La imagen debe pesar hasta 5 MB.', 413);
+        chunks.push(chunk);
+      }
+      const image = Buffer.concat(chunks);
+      const signature = mime === 'image/png' ? '89504e470d0a1a0a' : 'ffd8ff';
+      if (image.length < 16 || !image.subarray(0, signature.length / 2).equals(Buffer.from(signature, 'hex'))) fail('La imagen no es válida.', 415);
+      const saved = db.prepare(`
+        INSERT INTO payment_receipts (order_id, mime, image, revision)
+        SELECT id, ?, ?, ? FROM orders WHERE id = ? AND customer_id = ? AND payment_confirmed = 0
+        ON CONFLICT(order_id) DO UPDATE SET mime = excluded.mime, image = excluded.image, revision = excluded.revision
+      `).run(mime, image, randomBytes(16).toString('hex'), orderId, user.id);
+      if (!saved.changes) fail('El pago ya fue confirmado.', 409);
+      return json({ ok: true });
     }
     if (path.startsWith('/api/customer/')) return await handleCustomer(path, req, res, json);
     if (method === 'GET' && path === '/api/products') return json(products());
@@ -355,14 +387,24 @@ const server = createServer(async (req, res) => {
       if (method === 'GET' && path === '/api/admin/orders') {
         const query = user.role === 'delivery'
           ? "SELECT id, name, contact, items, total, status FROM orders WHERE status IN ('Listo para envío','Enviado','Entregado') ORDER BY created DESC"
-          : 'SELECT id, name, contact, items, total, status, payment_method, payment_confirmed FROM orders ORDER BY created DESC';
+          : 'SELECT id, name, contact, items, total, status, payment_method, payment_confirmed, (SELECT revision FROM payment_receipts WHERE order_id = orders.id) AS receipt_revision FROM orders ORDER BY created DESC';
         return json(db.prepare(query).all().map(order => ({ ...order, items: JSON.parse(order.items) })));
+      }
+      const receipt = path.match(/^\/api\/admin\/orders\/([A-F0-9]{16})\/receipt$/);
+      if (method === 'GET' && receipt) {
+        if (!['boss', 'admin'].includes(user.role)) fail('Tu cuenta no puede revisar comprobantes.', 403);
+        const proof = db.prepare('SELECT mime, image FROM payment_receipts WHERE order_id = ?').get(receipt[1]);
+        if (!proof) fail('Comprobante no encontrado.', 404);
+        res.writeHead(200, { 'Content-Type': proof.mime, 'Cache-Control': 'no-store' });
+        return res.end(proof.image);
       }
       const paymentOrder = path.match(/^\/api\/admin\/orders\/([A-F0-9]{16})\/payment$/);
       if (method === 'PATCH' && paymentOrder) {
         if (!['boss', 'admin'].includes(user.role)) fail('Tu cuenta no puede confirmar pagos.', 403);
-        const { confirmed } = await body(req);
+        const { confirmed, receiptRevision } = await body(req);
         if (typeof confirmed !== 'boolean') fail('Selecciona un estado de pago válido.');
+        const revision = db.prepare('SELECT revision FROM payment_receipts WHERE order_id = ?').get(paymentOrder[1])?.revision;
+        if (confirmed && revision && receiptRevision !== revision) fail('El comprobante cambió. Actualiza los pedidos y revísalo de nuevo.', 409);
         const change = db.prepare('UPDATE orders SET payment_confirmed = ? WHERE id = ? AND payment_method IS NOT NULL')
           .run(Number(confirmed), paymentOrder[1]);
         if (!change.changes) fail('No se encontró un pedido con método de pago.', 404);

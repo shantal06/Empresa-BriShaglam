@@ -19,18 +19,59 @@ function select(view) {
   }
   status.textContent = '';
 }
+function receiptForm(order) {
+  const form = document.createElement('form');
+  const label = document.createElement('label');
+  label.textContent = 'Captura de pago (JPG o PNG, hasta 5 MB)';
+  const file = document.createElement('input');
+  file.type = 'file';
+  file.accept = 'image/jpeg,image/png';
+  file.required = true;
+  label.append(file);
+  const button = document.createElement('button');
+  button.className = 'quiet';
+  button.textContent = order.receipt_uploaded ? 'Reemplazar comprobante' : 'Subir comprobante';
+  const feedback = document.createElement('p');
+  feedback.setAttribute('role', 'status');
+  form.append(label, button, feedback);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const image = file.files[0];
+    if (!image || image.size > 5 * 1024 * 1024) {
+      feedback.textContent = 'Selecciona una imagen de hasta 5 MB.';
+      return;
+    }
+    button.disabled = true;
+    try {
+      const response = await fetch('/api/customer/orders/' + order.id + '/receipt', {
+        method: 'PUT', headers: { 'Content-Type': image.type }, body: image
+      });
+      if (!response.ok) throw new Error((await response.json()).error);
+      await loadOrders();
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
+  return form;
+}
+
 async function loadOrders() {
   const list = get('order-history');
   try {
     const orders = await request('orders');
     list.replaceChildren(...orders.map(order => {
-      const row = document.createElement('p');
+      const row = document.createElement('article');
+      const summary = document.createElement('p');
+      row.append(summary);
       const date = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'medium' })
         .format(new Date(order.created.replace(' ', 'T') + 'Z'));
-      row.textContent = order.id + ' · ' + date + ' · ' + order.status;
+      summary.textContent = order.id + ' · ' + date + ' · ' + order.status;
       if (order.payment_method) {
-        row.textContent += ' · ' + (order.payment_method === 'yape' ? 'Yape' : 'Transferencia BCP') +
-          ' · ' + (order.payment_confirmed ? 'Pago confirmado' : 'Pago pendiente');
+        summary.textContent += ' · ' + (order.payment_method === 'yape' ? 'Yape' : 'Transferencia BCP') +
+          ' · ' + (order.payment_confirmed ? 'Pago confirmado' : order.receipt_uploaded ? 'Comprobante en revisión' : 'Pago pendiente');
+        if (!order.payment_confirmed) row.append(receiptForm(order));
       }
       return row;
     }));

@@ -106,7 +106,21 @@ test('pedido concurrente conserva stock y restringe el historial al titular', as
   assert.equal(orders[0].payment_confirmed, 0);
   const paymentPath = '/api/admin/orders/' + orders[0].id + '/payment';
   await request(paymentPath, 401, { cookie: owner, method: 'PATCH', data: { confirmed: true } });
-  await request(paymentPath, 200, { cookie: boss, method: 'PATCH', data: { confirmed: true } });
+  const proofPath = '/api/customer/orders/' + orders[0].id + '/receipt';
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aJ1sAAAAASUVORK5CYII=', 'base64');
+  const upload = cookie => fetch(base + proofPath, {
+    method: 'PUT', headers: { 'Content-Type': 'image/png', Cookie: cookie }, body: image
+  });
+  assert.equal((await upload(other)).status, 404);
+  assert.equal((await upload(owner)).status, 200);
+  const adminProof = '/api/admin/orders/' + orders[0].id + '/receipt';
+  await request(adminProof, 401, { cookie: owner });
+  const proof = await request(adminProof, 200, { cookie: boss });
+  assert.deepEqual(Buffer.from(await proof.arrayBuffer()), image);
+  const [review] = await (await request('/api/admin/orders', 200, { cookie: boss })).json();
+  await request(paymentPath, 409, { cookie: boss, method: 'PATCH', data: { confirmed: true } });
+  await request(paymentPath, 200, { cookie: boss, method: 'PATCH', data: { confirmed: true, receiptRevision: review.receipt_revision } });
+  assert.equal((await upload(owner)).status, 409);
   const [paid] = await (await request('/api/customer/orders', 200, { cookie: owner })).json();
   assert.equal(paid.payment_confirmed, 1);
   assert.deepEqual(await (await request('/api/customer/orders', 200, { cookie: other })).json(), []);

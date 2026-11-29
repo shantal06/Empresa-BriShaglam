@@ -344,14 +344,21 @@ async function load() {
     copy.append(node('strong', order.id + ' · ' + money(order.total)), node('p', order.name + ' · ' + order.contact), items);
     if (order.payment_method) {
       const paymentLabel = order.payment_method === 'yape' ? 'Yape' : 'Transferencia BCP';
-      const paymentState = node('p', paymentLabel + ' · ' + (order.payment_confirmed ? 'Pago confirmado' : 'Pago pendiente'));
+      const paymentState = node('p', paymentLabel + ' · ' + (order.payment_confirmed ? 'Pago confirmado' : order.receipt_revision ? 'Comprobante en revisión' : 'Pago pendiente'));
       copy.append(paymentState);
       if (canManageInventory) {
+        if (order.receipt_revision) {
+          const proof = node('a', 'Ver comprobante ↗', 'quiet');
+          proof.href = '/api/admin/orders/' + order.id + '/receipt';
+          proof.target = '_blank';
+          proof.rel = 'noopener';
+          copy.append(proof);
+        }
         const paymentButton = node('button', order.payment_confirmed ? 'Marcar pago pendiente' : 'Confirmar pago', 'quiet');
         paymentButton.onclick = async () => {
           paymentButton.disabled = true;
           try {
-            await request('admin/orders/' + order.id + '/payment', 'PATCH', { confirmed: !order.payment_confirmed });
+            await request('admin/orders/' + order.id + '/payment', 'PATCH', { confirmed: !order.payment_confirmed, receiptRevision: order.receipt_revision });
             await load();
             status.textContent = 'Estado del pago actualizado.';
           } catch (error) { status.textContent = error.message; }
