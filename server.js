@@ -16,6 +16,7 @@ db.exec(`
     username TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin', 'seller', 'delivery')),
     salt TEXT NOT NULL, secret TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1
   );
+  CREATE TABLE IF NOT EXISTS shop_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS channel_sales (
     id INTEGER PRIMARY KEY, channel TEXT NOT NULL CHECK(channel IN ('TikTok','WhatsApp','Instagram')),
     total INTEGER NOT NULL CHECK(total > 0), sold_on TEXT NOT NULL
@@ -148,7 +149,7 @@ createServer(async (req, res) => {
     const { method } = req;
     if (method === 'GET' && files.has(path)) {
       const [file, type] = files.get(path);
-      if (path === '/admin' && powerBiUrl) {
+      if (path === '/admin') {
         res.setHeader('Content-Security-Policy', contentPolicy + '; frame-src https://app.powerbi.com');
       }
       let data;
@@ -268,9 +269,19 @@ createServer(async (req, res) => {
         if (user.role !== 'boss') fail('Solo jefatura puede consultar los clientes.', 403);
         return json(db.prepare('SELECT name, email, phone FROM customers ORDER BY id DESC').all());
       }
-      if (method === 'GET' && path === '/api/admin/power-bi') {
-        if (user.role !== 'boss') fail('Solo jefatura puede consultar Power BI.', 403);
-        return json({ url: powerBiUrl });
+      if (path === '/api/admin/power-bi') {
+        if (user.role !== 'boss') fail('Solo jefatura puede configurar y consultar Power BI.', 403);
+        if (method === 'GET') {
+          const stored = db.prepare("SELECT value FROM shop_settings WHERE key = 'power_bi_url'").get();
+          return json({ url: stored?.value ?? powerBiUrl });
+        }
+        if (method === 'PUT') {
+          const { url } = await body(req);
+          const validated = typeof url === 'string' && url.length <= 2048 ? powerBiEmbedUrl(url.trim()) : null;
+          if (!validated) fail('Pega el enlace privado de Power BI que comienza con https://app.powerbi.com/reportEmbed.');
+          db.prepare("INSERT INTO shop_settings VALUES ('power_bi_url', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(validated);
+          return json({ url: validated });
+        }
       }
       if (method === 'GET' && path === '/api/admin/sales.csv') {
         if (user.role !== 'boss') fail('Solo jefatura puede exportar ventas.', 403);

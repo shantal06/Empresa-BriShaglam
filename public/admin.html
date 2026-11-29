@@ -62,6 +62,14 @@
 <a class="quiet" href="/api/admin/sales.csv">Descargar ventas CSV</a>
 <a class="quiet" id="power-bi-open" target="_blank" rel="noopener noreferrer" hidden>Abrir Power BI ↗</a>
 </div>
+<details id="power-bi-settings">
+<summary>Configurar informe</summary>
+<form id="power-bi-form">
+<p>En tu informe de Power BI, copia el enlace de <strong>Archivo → Insertar informe → Sitio web o portal</strong>.</p>
+<label>Enlace privado del informe <input type="url" name="url" maxlength="2048" autocomplete="off" placeholder="https://app.powerbi.com/reportEmbed?…" required></label>
+<button class="button">Guardar informe</button>
+</form>
+</details>
 <div id="power-bi-report"></div>
 </section>
 <section class="surface orders"><h3>Detalle de ventas</h3><div id="sales-history"></div></section>

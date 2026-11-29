@@ -131,6 +131,7 @@ function renderSales() {
 const powerBiReport = get('power-bi-report');
 const powerBiStatus = get('power-bi-status');
 const powerBiOpen = get('power-bi-open');
+const powerBiForm = get('power-bi-form');
 let powerBiRequest = 0;
 
 function clearPowerBi() {
@@ -139,6 +140,8 @@ function clearPowerBi() {
   powerBiOpen.hidden = true;
   powerBiOpen.removeAttribute('href');
   powerBiStatus.textContent = '';
+  powerBiForm.reset();
+  get('power-bi-settings').open = false;
 }
 
 async function loadPowerBi() {
@@ -149,9 +152,10 @@ async function loadPowerBi() {
     const { url } = await request('admin/power-bi');
     if (requestId !== powerBiRequest) return;
     if (!url) {
-      powerBiStatus.textContent = 'Configura el enlace privado del informe para verlo aquí. Puedes descargar las ventas para crear tu informe en Power BI.';
+      powerBiStatus.textContent = 'Abre Configurar informe para conectar tu informe de Power BI.';
       return;
     }
+    powerBiForm.elements.url.value = url;
     powerBiOpen.href = url;
     powerBiOpen.hidden = false;
     if (window.location.protocol !== 'https:') {
@@ -170,6 +174,19 @@ async function loadPowerBi() {
     if (requestId === powerBiRequest) powerBiStatus.textContent = error.message;
   }
 }
+
+powerBiForm.onsubmit = async event => {
+  event.preventDefault();
+  const button = powerBiForm.querySelector('button');
+  button.disabled = true;
+  try {
+    await request('admin/power-bi', 'PUT', Object.fromEntries(new FormData(powerBiForm)));
+    clearPowerBi();
+    status.textContent = 'Informe de Power BI guardado.';
+    await loadPowerBi();
+  } catch (error) { powerBiStatus.textContent = error.message; }
+  finally { button.disabled = false; }
+};
 
 async function loadSales() {
   sales = await request('admin/sales');
