@@ -160,16 +160,33 @@ get('open-cart').addEventListener('click', event => {
   event.preventDefault();
   if (!dialog.open) dialog.showModal();
 });
+async function loadCustomerProfile() {
+  try {
+    const response = await fetch('/api/customer/me', { cache: 'no-store' });
+    return response.ok ? await response.json() : null;
+  } catch { return null; }
+}
+
+const accountLink = get('shop-account');
+let customerProfile;
+async function refreshCustomerGreeting() {
+  customerProfile = loadCustomerProfile();
+  const profile = await customerProfile;
+  const firstName = profile?.name?.trim().split(/\s+/, 1)[0];
+  accountLink.textContent = firstName ? 'Hola, ' + firstName : 'Mi cuenta';
+  if (firstName) accountLink.setAttribute('aria-label', 'Hola, ' + firstName + '. Abrir Mi cuenta');
+  else accountLink.removeAttribute('aria-label');
+}
+refreshCustomerGreeting();
+window.addEventListener('pageshow', event => {
+  if (event.persisted) refreshCustomerGreeting();
+});
 dialog.addEventListener('toggle', async event => {
   if (event.newState !== 'open') return;
-  try {
-    const response = await fetch('/api/customer/me');
-    if (!response.ok) return;
-    const profile = await response.json();
-    if (!dialog.open) return;
-    if (!checkout.elements.name.value) checkout.elements.name.value = profile.name;
-    if (profile.phone && !checkout.elements.contact.value) checkout.elements.contact.value = profile.phone;
-  } catch {}
+  const profile = await customerProfile;
+  if (!profile || !dialog.open) return;
+  if (!checkout.elements.name.value) checkout.elements.name.value = profile.name;
+  if (profile.phone && !checkout.elements.contact.value) checkout.elements.contact.value = profile.phone;
 });
 const paymentSelect = checkout.elements.payment_method;
 const paymentInstructions = get('payment-instructions');

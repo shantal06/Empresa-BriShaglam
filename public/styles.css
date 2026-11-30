@@ -266,3 +266,11 @@ form:not([method=dialog]){display:grid;gap:14px}label{display:grid;gap:5px;font-
   margin: 1rem auto 0;
   border-radius: .75rem;
 }
+
+#shop-account {
+  min-width: 0;
+  max-width: clamp(5rem, 24vw, 12rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
