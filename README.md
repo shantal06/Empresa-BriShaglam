@@ -61,3 +61,7 @@ Para Yape y BCP, las clientas inician sesión antes de hacer el pedido. Desde **
 Vercel requiere Node.js 24 y `DATABASE_URL` de una base Neon configurada con el esquema en `postgres.sql`. Define también `ADMIN_EMAIL` y tu propia `ADMIN_PASSWORD` en las variables privadas de Vercel. Los accesos existentes siguen gestionados por Brisha Glam. El servidor local sigue usando SQLite cuando no se define `DATABASE_URL`.
 
 La base de Vercel empieza vacía. Copiar los registros existentes requiere el archivo SQLite de la instalación local. Conserva una copia antes de trasladar los datos.
+
+## Inversiones
+
+Jefatura registra y edita inversiones por fecha y categoría. Reportes de ventas compara las ventas con las inversiones del periodo.

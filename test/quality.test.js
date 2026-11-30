@@ -153,3 +153,20 @@ test('editar tienda valida permisos y publica el orden y contenido guardados', a
   assert.match((await request('/', 200)).headers.get('content-security-policy'), /media-src https:/);
   await request('/storefront.js', 200);
 });
+
+test('jefatura registra y corrige inversiones, ventas no puede consultarlas', async () => {
+  const boss = await bossLogin();
+  const seller = await staffLogin('equipo+ventas@example.test');
+  const path = '/api/admin/investments';
+  const record = { description: 'Material de empaque', category: 'Empaque', total: 4990, date: '2020-02-29' };
+  await request(path, 403, { cookie: seller });
+  await request(path, 403, { cookie: seller, data: record });
+  await request(path, 400, { cookie: boss, data: { ...record, date: '2020-02-30' } });
+  await request(path, 201, { cookie: boss, data: record });
+  const [saved] = await (await request(path, 200, { cookie: boss })).json();
+  assert.equal(saved.spent_on, record.date);
+  assert.equal(saved.total, record.total);
+  await request(path + '/' + saved.id, 200, { cookie: boss, method: 'PUT', data: { ...record, total: 5990 } });
+  const [updated] = await (await request(path, 200, { cookie: boss })).json();
+  assert.equal(updated.total, 5990);
+});

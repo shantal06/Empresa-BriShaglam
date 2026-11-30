@@ -17,6 +17,7 @@ function selectSection(section) {
   if (section === 'customers') {
     loadCustomers().catch(error => { status.textContent = error.message; });
   }
+  if (section === 'investments') loadInvestments().catch(error => { status.textContent = error.message; });
   if (section === 'sales') {
     loadSales().catch(error => { status.textContent = error.message; });
   }
@@ -141,6 +142,9 @@ function showPanel(active) {
   if (!active) {
     activeSection = undefined;
     sales = [];
+    investments = [];
+    get('investment-history').replaceChildren();
+    clearInvestment();
     get('dashboard-power-bi').hidden = true;
     clearPowerBi();
     salesForm.reset();
@@ -157,15 +161,82 @@ const salesForm = get('sales-form');
 const salesPeriod = get('sales-period');
 const channels = ['TikTok', 'WhatsApp', 'Instagram', 'Web'];
 let sales = [];
+let investments = [];
+let editingInvestment;
 
 function limaToday() {
   return new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
 }
 
+const investmentForm = get('investment-form');
+function clearInvestment() {
+  editingInvestment = undefined;
+  investmentForm.reset();
+  investmentForm.elements.date.max = limaToday();
+  investmentForm.elements.date.value = limaToday();
+  get('investment-title').textContent = 'Registrar inversión';
+  get('investment-cancel').hidden = true;
+}
+get('investment-cancel').onclick = clearInvestment;
+
+async function loadInvestments() {
+  const records = await request('admin/investments');
+  const history = get('investment-history');
+  investmentForm.elements.date.max = limaToday();
+  if (!investmentForm.elements.date.value) investmentForm.elements.date.value = limaToday();
+  history.replaceChildren(...records.map(record => {
+    const row = node('article', '', 'row');
+    const details = node('div', '');
+    details.append(node('strong', record.description), node('p', record.spent_on + ' · ' + record.category + ' · ' + money(record.total)));
+    const edit = node('button', 'Editar', 'quiet');
+    edit.onclick = () => {
+      editingInvestment = record.id;
+      get('investment-title').textContent = 'Editar inversión';
+      get('investment-cancel').hidden = false;
+      investmentForm.elements.description.value = record.description;
+      investmentForm.elements.category.value = record.category;
+      investmentForm.elements.total.value = (record.total / 100).toFixed(2);
+      investmentForm.elements.date.value = record.spent_on;
+      investmentForm.elements.description.focus();
+    };
+    row.append(details, edit);
+    return row;
+  }));
+  if (!records.length) history.append(node('p', 'Aún no hay inversiones registradas.'));
+}
+
+investmentForm.onsubmit = async event => {
+  event.preventDefault();
+  const button = investmentForm.querySelector('.button');
+  button.disabled = true;
+  try {
+    const data = Object.fromEntries(new FormData(investmentForm));
+    await request(editingInvestment ? 'admin/investments/' + editingInvestment : 'admin/investments',
+      editingInvestment ? 'PUT' : 'POST', { ...data, total: Math.round(Number(data.total) * 100) });
+    clearInvestment();
+    await loadInvestments();
+    status.textContent = 'Inversión guardada.';
+  } catch (error) { status.textContent = error.message; }
+  finally { button.disabled = false; }
+};
+
 function renderSales() {
   const days = Number(salesPeriod.value);
   const since = days ? new Date(Date.parse(limaToday()) - (days - 1) * 86400000).toISOString().slice(0, 10) : '';
   const rows = sales.filter(sale => sale.sold_on >= since);
+  const byCategory = new Map();
+  let invested = 0;
+  for (const entry of investments) {
+    if (entry.spent_on < since) continue;
+    invested += entry.total;
+    byCategory.set(entry.category, (byCategory.get(entry.category) || 0) + entry.total);
+  }
+  get('report-investment').textContent = money(invested);
+  get('report-balance').textContent = money(rows.reduce((sum, row) => sum + row.total, 0) - invested);
+  const categories = get('report-investment-by-category');
+  categories.replaceChildren(...[...byCategory].sort((a, b) => b[1] - a[1]).map(([name, amount]) =>
+    node('p', name + ' · ' + money(amount))));
+
   const totals = channels.map(channel => {
     const entries = rows.filter(sale => sale.channel === channel);
     return { channel, count: entries.length, total: entries.reduce((sum, sale) => sum + sale.total, 0) };
@@ -281,7 +352,7 @@ get('dashboard-refresh').onclick = async event => {
 };
 
 async function loadSales() {
-  sales = await request('admin/sales');
+  [sales, investments] = await Promise.all([request('admin/sales'), request('admin/investments')]);
   salesForm.elements.date.max = limaToday();
   if (!salesForm.elements.date.value) salesForm.elements.date.value = limaToday();
   renderSales();
@@ -355,7 +426,7 @@ async function load() {
   get('staff-session').textContent = user.name + ' · ' + roleNames[user.role];
   for (const button of navigation) {
     const section = button.dataset.section;
-    button.hidden = ['staff', 'sales', 'customers'].includes(section) ? user.role !== 'boss' : section !== 'orders' && !canManageInventory;
+    button.hidden = ['staff', 'sales', 'customers', 'investments'].includes(section) ? user.role !== 'boss' : section !== 'orders' && !canManageInventory;
   }
   if (!navigation.some(button => !button.hidden && button.dataset.section === activeSection)) {
     activeSection = canManageInventory ? 'summary' : 'orders';

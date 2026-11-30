@@ -19,6 +19,7 @@
 <button type="button" data-section="storefront">Editar tienda</button>
 <button type="button" data-section="inventory">Inventario</button>
 <button type="button" data-section="orders">Pedidos</button>
+<button type="button" data-section="investments">Inversiones</button>
 <button type="button" data-section="sales">Reportes de ventas</button>
 <button type="button" data-section="customers">Clientes</button>
 <button type="button" data-section="staff">Personal</button>
@@ -79,6 +80,19 @@
 <div id="power-bi-report"></div>
 </section>
 </section>
+<section id="investments-panel" hidden>
+<h2>Inversiones</h2>
+<div class="surface">
+<h3 id="investment-title">Registrar inversión</h3>
+<form id="investment-form">
+<label>Concepto <input name="description" maxlength="160" required></label>
+<label>Categoría <select name="category"><option>Mercadería</option><option>Empaque</option><option>Publicidad</option><option>Envíos</option><option>Otros</option></select></label>
+<div class="fields"><label>Importe en soles <input name="total" type="number" step="0.01" min="0.01" max="1000000" required></label><label>Fecha <input name="date" type="date" required></label></div>
+<div class="fields"><button class="button">Guardar inversión</button><button class="quiet" id="investment-cancel" type="button" hidden>Cancelar edición</button></div>
+</form>
+</div>
+<section class="surface orders"><h3>Inversiones registradas</h3><div id="investment-history"></div></section>
+</section>
 <section id="sales-panel" hidden>
 <h2>Reportes de ventas</h2>
 <div class="surface">
@@ -90,6 +104,15 @@
 <section class="surface"><h3>Ventas registradas</h3><strong id="sales-count">0</strong></section>
 <section class="surface"><h3>Mayor importe por canal</h3><strong id="sales-leading">Sin ventas</strong></section>
 </div>
+<section class="surface dashboard-chart">
+<h3>Ventas e inversión del periodo</h3>
+<div class="dashboard-metrics">
+<section class="surface"><h3>Inversión registrada</h3><strong id="report-investment">—</strong></section>
+<section class="surface"><h3>Ventas menos inversión</h3><strong id="report-balance">—</strong></section>
+</div>
+<p>La diferencia usa las ventas y los gastos registrados en las fechas seleccionadas. La utilidad contable requiere conocer el costo de los productos vendidos y otros gastos.</p>
+<div id="report-investment-by-category"></div>
+</section>
 <section class="surface dashboard-chart">
 <h3>Comparativo por canal</h3><div id="sales-chart"></div>
 </section>

@@ -31,6 +31,10 @@ function openSqlite() {
       salt TEXT NOT NULL, secret TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1
     );
     CREATE TABLE IF NOT EXISTS shop_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS investments (
+      id INTEGER PRIMARY KEY, description TEXT NOT NULL, category TEXT NOT NULL,
+      total INTEGER NOT NULL CHECK(total > 0), spent_on TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS channel_sales (
       id INTEGER PRIMARY KEY, channel TEXT NOT NULL CHECK(channel IN ('TikTok','WhatsApp','Instagram')),
       total INTEGER NOT NULL CHECK(total > 0), sold_on TEXT NOT NULL
@@ -414,6 +418,34 @@ export async function handler(req, res) {
           'Cache-Control': 'no-store'
         });
         return res.end(['Fecha,Canal,ImportePEN', ...rows].join('\r\n') + '\r\n');
+      }
+      const investmentsPath = path === '/api/admin/investments';
+      const investment = path.match(/^\/api\/admin\/investments\/(\d+)$/);
+      if (investmentsPath || investment) {
+        if (user.role !== 'boss') fail('Solo jefatura puede gestionar inversiones.', 403);
+        if (method === 'GET' && investmentsPath) {
+          return json(await db.prepare('SELECT id, description, category, total, CAST(spent_on AS TEXT) AS spent_on FROM investments ORDER BY spent_on DESC, id DESC').all());
+        }
+        if ((method === 'POST' && investmentsPath) || (method === 'PUT' && investment)) {
+          const input = await body(req);
+          const description = clean(input.description, 160);
+          const { total, category, date } = input;
+          const validDate = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T00:00:00Z') : null;
+          const today = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+          if (!description || !['Mercadería', 'Empaque', 'Publicidad', 'Envíos', 'Otros'].includes(category) ||
+              !integer(total, 100000000) || !total || !validDate || Number.isNaN(validDate.getTime()) ||
+              validDate.toISOString().slice(0, 10) !== date || date > today || date.startsWith('0000')) {
+            fail('Revisa el concepto, categoría, importe y fecha.');
+          }
+          if (investment) {
+            const result = await db.prepare('UPDATE investments SET description=?, category=?, total=?, spent_on=? WHERE id=?')
+              .run(description, category, total, date, Number(investment[1]));
+            if (!result.changes) fail('Inversión no encontrada.', 404);
+          } else {
+            await db.prepare('INSERT INTO investments(description, category, total, spent_on) VALUES (?, ?, ?, ?)').run(description, category, total, date);
+          }
+          return json({ ok: true }, investment ? 200 : 201);
+        }
       }
       if (path === '/api/admin/sales') {
         if (user.role !== 'boss') fail('Solo jefatura puede consultar y registrar ventas.', 403);
