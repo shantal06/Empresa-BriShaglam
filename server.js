@@ -1,3 +1,4 @@
+import { requestAddress } from './request-address.js';
 import { postgresDatabase, sqliteDatabase } from './database.js';
 import { createCustomerHandler, customerSession } from './customer.js';
 import { createServer } from 'node:http';
@@ -279,7 +280,7 @@ export async function handler(req, res) {
       const input = await body(req);
       const now = Date.now();
       for (const [address, attempt] of attempts) if (attempt.until <= now) attempts.delete(address);
-      const address = req.socket.remoteAddress;
+      const address = requestAddress(req);
       const attempt = attempts.get(address) || { count: 0, until: now + 600000 };
       if (attempt.count >= 10) fail('Demasiados intentos. Intenta más tarde.', 429);
       const identifier = typeof input.username === 'string' ? input.username.trim().toLowerCase() : '';

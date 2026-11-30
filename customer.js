@@ -1,3 +1,4 @@
+import { requestAddress } from './request-address.js';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -95,7 +96,7 @@ export function createCustomerHandler(db, body, fail) {
     }
 
     for (const [ip, attempt] of attempts) if (attempt.until <= now) attempts.delete(ip);
-    const ip = req.socket.remoteAddress;
+    const ip = requestAddress(req);
     const attempt = attempts.get(ip) || { count: 0, until: now + 600000 };
     if (attempt.count >= 15) fail('Demasiados intentos. Intenta más tarde.', 429);
     attempt.count++;
