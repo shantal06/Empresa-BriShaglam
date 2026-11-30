@@ -138,7 +138,8 @@ test('editar tienda valida permisos y publica el orden y contenido guardados', a
   const path = '/api/admin/storefront';
   const current = await (await request('/api/storefront', 200)).json();
   const settings = { ...current, title: 'Nueva portada', layout: 'left',
-    video: 'https://example.test/video.mp4', order: ['collections', 'hero', 'catalog', 'shipping'] };
+    video: 'https://example.test/video.mp4', promoEnabled: true, promoTitle: 'Promoción',
+    promoImage: 'https://example.test/flyer.png', order: ['collections', 'hero', 'catalog', 'shipping'] };
   for (const [cookie, expected] of [[undefined, 401], [seller, 403]]) {
     await request(path, expected, { method: 'PUT', data: settings, cookie });
   }
@@ -146,6 +147,9 @@ test('editar tienda valida permisos y publica el orden y contenido guardados', a
   await request(path, 400, { method: 'PUT', data: { ...settings, order: ['hero', 'hero', 'catalog', 'shipping'] }, cookie: admin });
   await request(path, 200, { method: 'PUT', data: settings, cookie: admin });
   assert.deepEqual(await (await request('/api/storefront', 200)).json(), settings);
+  await request(path, 400, { method: 'PUT', data: { ...settings, promoTitle: '' }, cookie: admin });
+  await request(path, 200, { method: 'PUT', data: { ...settings, promoEnabled: false }, cookie: admin });
+  assert.equal((await (await request('/api/storefront', 200)).json()).promoEnabled, false);
   assert.match((await request('/', 200)).headers.get('content-security-policy'), /media-src https:/);
   await request('/storefront.js', 200);
 });

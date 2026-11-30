@@ -35,6 +35,12 @@
 <label>Enlace HTTPS directo de video (MP4 o WebM) <input name="video" type="url" maxlength="2048"></label>
 <label>Posición del contenido multimedia <select name="layout"><option value="right">Derecha en escritorio</option><option value="left">Izquierda en escritorio</option></select></label>
 <fieldset><legend>Orden en la página</legend><ol id="storefront-order"></ol></fieldset>
+<fieldset><legend>Promociones</legend>
+<label>Título de la promoción <input name="promoTitle" maxlength="100"></label>
+<label>Enlace HTTPS del flyer <input name="promoImage" type="url" maxlength="2048"></label>
+<label>Enlace HTTPS directo del video (MP4 o WebM) <input name="promoVideo" type="url" maxlength="2048"></label>
+<label class="promotion-toggle"><input name="promoEnabled" type="checkbox"> Mostrar promoción en la tienda</label>
+</fieldset>
 <p id="storefront-status" role="status"></p>
 <button class="button" id="storefront-save" disabled>Guardar cambios</button>
 </form>

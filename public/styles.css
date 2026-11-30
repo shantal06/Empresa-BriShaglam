@@ -253,3 +253,16 @@ form:not([method=dialog]){display:grid;gap:14px}label{display:grid;gap:5px;font-
   .storefront .store-media-left .hero-art { grid-column: 1; grid-row: 1; }
   .storefront .store-media-left .hero-copy { grid-column: 2; grid-row: 1; }
 }
+
+
+.promotion-toggle { display: flex; align-items: center; margin-top: .7rem; }
+.promotion-toggle input { width: auto; }
+.store-promotion { margin-block: 1.5rem; text-align: center; }
+.store-promotion img, .store-promotion video {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 34rem;
+  margin: 1rem auto 0;
+  border-radius: .75rem;
+}

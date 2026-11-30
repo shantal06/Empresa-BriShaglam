@@ -182,11 +182,11 @@ const storefrontSections = ['hero', 'collections', 'catalog', 'shipping'];
 const storefrontDefaults = {
   title: 'Un detalle que', accent: 'hace brillar.',
   description: 'Descubre el maquillaje ideal para resaltar tu belleza. Encuentra tus favoritos y boxes para regalar.',
-  image: '', video: '', layout: 'right', order: storefrontSections
+  image: '', video: '', promoTitle: '', promoImage: '', promoVideo: '', promoEnabled: false, layout: 'right', order: storefrontSections
 };
 function storefrontSettings() {
   const row = db.prepare("SELECT value FROM shop_settings WHERE key = 'storefront'").get();
-  return row ? JSON.parse(row.value) : storefrontDefaults;
+  return row ? { ...storefrontDefaults, ...JSON.parse(row.value) } : storefrontDefaults;
 }
 function storefrontMedia(input) {
   if (input === '' || input === undefined) return '';
@@ -308,6 +308,15 @@ const server = createServer(async (req, res) => {
             order.length !== storefrontSections.length || new Set(order).size !== storefrontSections.length ||
             !order.every(section => storefrontSections.includes(section))) fail('Revisa el título y el orden de las secciones.');
         const settings = { title, accent, description, layout, order, image: storefrontMedia(input.image), video: storefrontMedia(input.video) };
+        Object.assign(settings, {
+          promoTitle: clean(input.promoTitle, 100),
+          promoImage: storefrontMedia(input.promoImage),
+          promoVideo: storefrontMedia(input.promoVideo),
+          promoEnabled: input.promoEnabled === true
+        });
+        if (settings.promoEnabled && (!settings.promoTitle || (!settings.promoImage && !settings.promoVideo))) {
+          fail('Agrega un título y una imagen o video para publicar la promoción.');
+        }
         db.prepare("INSERT INTO shop_settings VALUES ('storefront', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
           .run(JSON.stringify(settings));
         return json(settings);

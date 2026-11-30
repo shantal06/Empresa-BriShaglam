@@ -39,6 +39,10 @@
 <a href="/cuenta" class="quiet">Ir a Mi cuenta ↗</a>
 </section>
 </main>
+<section class="shell surface store-promotion" id="store-promotion" aria-labelledby="store-promotion-title" hidden>
+<h2 id="store-promotion-title"></h2>
+<div id="store-promotion-media"></div>
+</section>
 <footer><div class="shell nav"><a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Brisha Glam" width="64" height="64"></a><a href="/admin">Acceso al panel</a></div></footer>
 <dialog id="carrito" aria-labelledby="bag-title"><div class="drawer"><div class="drawer-head"><h2 id="bag-title">Mi bolsa</h2><form method="dialog"><button aria-label="Cerrar bolsa" class="quiet">✕</button></form></div><div id="cart-items"></div><form id="checkout" hidden><p class="total">Subtotal <strong id="total"></strong></p><p>Coordinaremos contigo el envío. Espera la confirmación del total antes de pagar. Luego podrás subir tu captura en <a href="/cuenta"><u>Mi cuenta → Mis pedidos</u></a>.</p><label id="payment-choice" hidden>Método de pago <select name="payment_method" disabled><option value="">Selecciona un método</option></select></label><label>Nombre <input name="name" autocomplete="name" maxlength="80" required></label><label>Celular <input name="contact" type="tel" autocomplete="tel" maxlength="30" required></label><button class="button">Registrar pedido</button></form><div id="payment-instructions" hidden></div><p id="cart-status" role="status"></p></div></dialog>
 <button type="button" id="assistant-toggle" class="button assistant-toggle" aria-expanded="false" aria-controls="assistant">Ayuda de Brisha</button>

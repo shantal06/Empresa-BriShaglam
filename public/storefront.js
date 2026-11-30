@@ -14,6 +14,7 @@ async function applyStorefrontSettings() {
   description.hidden = !settings.description;
 
   const hero = sections.get('hero');
+  if (settings.promoEnabled) showPromotion(settings, hero);
   hero.classList.toggle('store-media-left', settings.layout === 'left');
   const container = document.getElementById('store-media');
   if (settings.image) {
@@ -42,4 +43,28 @@ async function applyStorefrontSettings() {
     video.src = settings.video;
   }
 }
+function showPromotion(settings, hero) {
+  const promotion = document.getElementById('store-promotion');
+  const media = document.getElementById('store-promotion-media');
+  document.getElementById('store-promotion-title').textContent = settings.promoTitle;
+  if (settings.promoImage) {
+    const flyer = document.createElement('img');
+    flyer.alt = settings.promoTitle;
+    flyer.loading = 'lazy';
+    flyer.src = settings.promoImage;
+    media.append(flyer);
+  }
+  if (settings.promoVideo) {
+    const video = document.createElement('video');
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    video.setAttribute('aria-label', settings.promoTitle);
+    video.src = settings.promoVideo;
+    media.append(video);
+  }
+  hero.after(promotion);
+  promotion.hidden = false;
+}
+
 applyStorefrontSettings().catch(() => {});

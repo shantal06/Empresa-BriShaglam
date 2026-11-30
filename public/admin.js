@@ -69,9 +69,10 @@ async function loadStorefront() {
   storefrontStatus.textContent = 'Cargando portada…';
   try {
     const settings = await request('storefront');
-    for (const key of ['title', 'accent', 'description', 'image', 'video', 'layout']) {
+    for (const key of ['title', 'accent', 'description', 'image', 'video', 'layout', 'promoTitle', 'promoImage', 'promoVideo']) {
       storefrontForm.elements[key].value = settings[key];
     }
+    storefrontForm.elements.promoEnabled.checked = settings.promoEnabled;
     storefrontOrder = settings.order;
     renderStorefrontOrder();
     storefrontStatus.textContent = '';
@@ -84,7 +85,7 @@ storefrontForm.onsubmit = async event => {
   storefrontSave.disabled = true;
   try {
     const data = Object.fromEntries(new FormData(storefrontForm));
-    await request('admin/storefront', 'PUT', { ...data, order: storefrontOrder });
+    await request('admin/storefront', 'PUT', { ...data, order: storefrontOrder, promoEnabled: storefrontForm.elements.promoEnabled.checked });
     storefrontStatus.textContent = 'Cambios guardados. Recarga la tienda para verlos.';
   } catch (error) { storefrontStatus.textContent = error.message; }
   finally { storefrontSave.disabled = false; }
