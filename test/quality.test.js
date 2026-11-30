@@ -126,3 +126,26 @@ test('pedido concurrente conserva stock y restringe el historial al titular', as
   assert.deepEqual(await (await request('/api/customer/orders', 200, { cookie: other })).json(), []);
   assert.equal((await (await request('/api/products', 200)).json())[0].stock, 0);
 });
+
+
+test('editar tienda valida permisos y publica el orden y contenido guardados', async () => {
+  const boss = await bossLogin();
+  await request('/api/admin/staff', 201, { cookie: boss, data: {
+    username: 'admin-edit', name: 'Edición', role: 'admin', password
+  } });
+  const admin = await staffLogin('admin-edit');
+  const seller = await staffLogin('equipo+ventas@example.test');
+  const path = '/api/admin/storefront';
+  const current = await (await request('/api/storefront', 200)).json();
+  const settings = { ...current, title: 'Nueva portada', layout: 'left',
+    video: 'https://example.test/video.mp4', order: ['collections', 'hero', 'catalog', 'shipping'] };
+  for (const [cookie, expected] of [[undefined, 401], [seller, 403]]) {
+    await request(path, expected, { method: 'PUT', data: settings, cookie });
+  }
+  await request(path, 400, { method: 'PUT', data: { ...settings, image: 'http://example.test/photo.png' }, cookie: admin });
+  await request(path, 400, { method: 'PUT', data: { ...settings, order: ['hero', 'hero', 'catalog', 'shipping'] }, cookie: admin });
+  await request(path, 200, { method: 'PUT', data: settings, cookie: admin });
+  assert.deepEqual(await (await request('/api/storefront', 200)).json(), settings);
+  assert.match((await request('/', 200)).headers.get('content-security-policy'), /media-src https:/);
+  await request('/storefront.js', 200);
+});

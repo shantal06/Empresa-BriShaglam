@@ -178,8 +178,26 @@ if (process.env.POWER_BI_EMBED_URL && !powerBiUrl) {
   console.warn('POWER_BI_EMBED_URL debe ser el enlace de inserción segura de Power BI.');
 }
 const contentPolicy = "default-src 'self'; img-src 'self' https:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const storefrontSections = ['hero', 'collections', 'catalog', 'shipping'];
+const storefrontDefaults = {
+  title: 'Un detalle que', accent: 'hace brillar.',
+  description: 'Descubre el maquillaje ideal para resaltar tu belleza. Encuentra tus favoritos y boxes para regalar.',
+  image: '', video: '', layout: 'right', order: storefrontSections
+};
+function storefrontSettings() {
+  const row = db.prepare("SELECT value FROM shop_settings WHERE key = 'storefront'").get();
+  return row ? JSON.parse(row.value) : storefrontDefaults;
+}
+function storefrontMedia(input) {
+  if (input === '' || input === undefined) return '';
+  if (typeof input !== 'string' || input.length > 2048 || !URL.canParse(input)) fail('Revisa el enlace multimedia.');
+  const url = new URL(input);
+  if (url.protocol !== 'https:' || url.username || url.password) fail('Usa un enlace HTTPS sin credenciales.');
+  return url.href;
+}
+
 const handleCustomer = createCustomerHandler(db, body, fail);
-const files = new Map([['/password-visibility.js', ['password-visibility.js', 'text/javascript']],['/cuenta', ['account.html', 'text/html']], ['/account.js', ['account.js', 'text/javascript']], ['/', ['index.html', 'text/html']], ['/admin', ['admin.html', 'text/html']], ['/styles.css', ['styles.css', 'text/css']], ['/shop.js', ['shop.js', 'text/javascript']], ['/admin.js', ['admin.js', 'text/javascript']], ['/hero.webp', ['hero.webp', 'image/webp']], ['/logo.webp', ['logo.webp', 'image/webp']], ['/assistant.js', ['assistant.js', 'text/javascript']]]);
+const files = new Map([['/storefront.js', ['storefront.js', 'text/javascript']],['/password-visibility.js', ['password-visibility.js', 'text/javascript']],['/cuenta', ['account.html', 'text/html']], ['/account.js', ['account.js', 'text/javascript']], ['/', ['index.html', 'text/html']], ['/admin', ['admin.html', 'text/html']], ['/styles.css', ['styles.css', 'text/css']], ['/shop.js', ['shop.js', 'text/javascript']], ['/admin.js', ['admin.js', 'text/javascript']], ['/hero.webp', ['hero.webp', 'image/webp']], ['/logo.webp', ['logo.webp', 'image/webp']], ['/assistant.js', ['assistant.js', 'text/javascript']]]);
 const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Security-Policy', contentPolicy);
@@ -192,6 +210,7 @@ const server = createServer(async (req, res) => {
     const { method } = req;
     if (method === 'GET' && files.has(path)) {
       const [file, type] = files.get(path);
+      if (path === '/') res.setHeader('Content-Security-Policy', contentPolicy + '; media-src https:');
       if (path === '/admin') {
         res.setHeader('Content-Security-Policy', contentPolicy + '; frame-src https://app.powerbi.com');
       }
@@ -230,6 +249,7 @@ const server = createServer(async (req, res) => {
     }
     if (path.startsWith('/api/customer/')) return await handleCustomer(path, req, res, json);
     if (method === 'GET' && path === '/api/products') return json(products());
+    if (method === 'GET' && path === '/api/storefront') return json(storefrontSettings());
     if (method === 'GET' && path === '/api/payment-methods') return json(paymentMethods);
     if (method === 'GET' && path === '/yape-qr.png' && paymentMethods.yape?.qr) {
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
@@ -277,6 +297,21 @@ const server = createServer(async (req, res) => {
         ? password && boss
         : session && db.prepare('SELECT username, name, role FROM staff WHERE username = ? AND active = 1').get(session.username);
       if (!user) fail('Inicia sesión.', 401);
+      if (method === 'PUT' && path === '/api/admin/storefront') {
+        if (!['boss', 'admin'].includes(user.role)) fail('Tu cuenta no puede editar la tienda.', 403);
+        const input = await body(req);
+        const { order, layout } = input;
+        const title = clean(input.title, 80);
+        const accent = clean(input.accent, 80);
+        const description = clean(input.description, 280);
+        if (!title || !['left', 'right'].includes(layout) || !Array.isArray(order) ||
+            order.length !== storefrontSections.length || new Set(order).size !== storefrontSections.length ||
+            !order.every(section => storefrontSections.includes(section))) fail('Revisa el título y el orden de las secciones.');
+        const settings = { title, accent, description, layout, order, image: storefrontMedia(input.image), video: storefrontMedia(input.video) };
+        db.prepare("INSERT INTO shop_settings VALUES ('storefront', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+          .run(JSON.stringify(settings));
+        return json(settings);
+      }
       if (method === 'GET' && path === '/api/admin/me') return json(user);
       if (path === '/api/admin/staff' || path.startsWith('/api/admin/staff/')) {
         if (user.role !== 'boss') fail('Solo el jefe puede gestionar el personal.', 403);

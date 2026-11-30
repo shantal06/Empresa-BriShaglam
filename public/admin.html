@@ -16,6 +16,7 @@
 <a class="staff-brand" href="/"><img src="/logo.webp" alt="" width="52" height="52"> Brisha Glam</a><p id="staff-session"></p>
 <nav aria-label="Secciones del panel">
 <button type="button" data-section="summary">Dashboard</button>
+<button type="button" data-section="storefront">Editar tienda</button>
 <button type="button" data-section="inventory">Inventario</button>
 <button type="button" data-section="orders">Pedidos</button>
 <button type="button" data-section="sales">Reportes de ventas</button>
@@ -24,6 +25,20 @@
 </nav>
 </aside>
 <div class="dashboard-content">
+<section class="surface" id="storefront-panel" hidden>
+<div class="catalog-head"><h2>Editar tienda</h2><a class="quiet" href="/" target="_blank" rel="noopener">Ver tienda ↗</a></div>
+<form id="storefront-form">
+<label>Título de portada <input name="title" maxlength="80" required></label>
+<label>Texto destacado <input name="accent" maxlength="80"></label>
+<label>Descripción <textarea name="description" maxlength="280" rows="3"></textarea></label>
+<label>Enlace HTTPS de imagen <input name="image" type="url" maxlength="2048" placeholder="Vacío para usar la imagen original"></label>
+<label>Enlace HTTPS directo de video (MP4 o WebM) <input name="video" type="url" maxlength="2048"></label>
+<label>Posición del contenido multimedia <select name="layout"><option value="right">Derecha en escritorio</option><option value="left">Izquierda en escritorio</option></select></label>
+<fieldset><legend>Orden en la página</legend><ol id="storefront-order"></ol></fieldset>
+<p id="storefront-status" role="status"></p>
+<button class="button" id="storefront-save" disabled>Guardar cambios</button>
+</form>
+</section>
 <section id="summary-panel" hidden>
 <header class="staff-welcome"><h2>Dashboard de Brisha Glam</h2><p>Ventas, inventario y pedidos</p></header>
 <div class="staff-summary-actions"><button class="quiet" id="dashboard-refresh" type="button">Actualizar datos</button></div>

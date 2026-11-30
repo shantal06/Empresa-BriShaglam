@@ -13,6 +13,7 @@ const orderStates = ['Recibido', 'En preparación', 'Listo para envío', 'Enviad
 let activeSection;
 function selectSection(section) {
   activeSection = section;
+  if (section === 'storefront') loadStorefront();
   if (section === 'customers') {
     loadCustomers().catch(error => { status.textContent = error.message; });
   }
@@ -31,6 +32,63 @@ function selectSection(section) {
   }
 }
 for (const button of navigation) button.onclick = () => selectSection(button.dataset.section);
+
+const storefrontForm = get('storefront-form');
+const storefrontStatus = get('storefront-status');
+const storefrontSave = get('storefront-save');
+const storefrontNames = { hero: 'Portada', collections: 'Categorías', catalog: 'Catálogo', shipping: 'Envíos' };
+let storefrontOrder = [];
+
+function renderStorefrontOrder() {
+  get('storefront-order').replaceChildren(...storefrontOrder.map((section, index) => {
+    const row = node('li', '', 'row');
+    row.append(node('span', storefrontNames[section]));
+    const controls = node('div', '', 'fields');
+    for (const [step, label] of [[-1, 'Subir'], [1, 'Bajar']]) {
+      const button = node('button', label, 'quiet');
+      button.type = 'button';
+      button.setAttribute('aria-label', label + ' ' + storefrontNames[section]);
+      const next = index + step;
+      button.disabled = next < 0 || next >= storefrontOrder.length;
+      button.onclick = () => {
+        [storefrontOrder[index], storefrontOrder[next]] = [storefrontOrder[next], storefrontOrder[index]];
+        renderStorefrontOrder();
+        const buttons = get('storefront-order').children[next].querySelectorAll('button');
+        const same = buttons[step === -1 ? 0 : 1];
+        (same.disabled ? buttons[step === -1 ? 1 : 0] : same).focus();
+      };
+      controls.append(button);
+    }
+    row.append(controls);
+    return row;
+  }));
+}
+
+async function loadStorefront() {
+  storefrontSave.disabled = true;
+  storefrontStatus.textContent = 'Cargando portada…';
+  try {
+    const settings = await request('storefront');
+    for (const key of ['title', 'accent', 'description', 'image', 'video', 'layout']) {
+      storefrontForm.elements[key].value = settings[key];
+    }
+    storefrontOrder = settings.order;
+    renderStorefrontOrder();
+    storefrontStatus.textContent = '';
+    storefrontSave.disabled = false;
+  } catch (error) { storefrontStatus.textContent = error.message; }
+}
+
+storefrontForm.onsubmit = async event => {
+  event.preventDefault();
+  storefrontSave.disabled = true;
+  try {
+    const data = Object.fromEntries(new FormData(storefrontForm));
+    await request('admin/storefront', 'PUT', { ...data, order: storefrontOrder });
+    storefrontStatus.textContent = 'Cambios guardados. Recarga la tienda para verlos.';
+  } catch (error) { storefrontStatus.textContent = error.message; }
+  finally { storefrontSave.disabled = false; }
+};
 
 function renderSummary(orders, products) {
   get('total-orders').textContent = orders.length;

@@ -1,22 +1,22 @@
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#451a2a"><title>Brisha Glam | Maquillaje y boxes</title><link rel="stylesheet" href="/styles.css"><script type="module" src="/shop.js"></script><script type="module" src="/assistant.js"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#451a2a"><title>Brisha Glam | Maquillaje y boxes</title><link rel="stylesheet" href="/styles.css"><script type="module" src="/shop.js"></script><script type="module" src="/assistant.js"></script><script type="module" src="/storefront.js"></script></head>
 <body class="storefront">
 <header class="top store-top"><div class="shell nav">
 <a href="/" class="brand store-brand" aria-label="Brisha Glam, inicio"><img class="brand-logo" src="/logo.webp" alt="" width="64" height="64"><span>Brisha Glam</span></a>
 <nav aria-label="Navegación"><a href="#catalogo">Catálogo</a><a href="/cuenta">Mi cuenta</a><a class="cart-toggle" href="#carrito" id="open-cart">Mi bolsa <span id="cart-count">0</span></a></nav>
 </div></header>
-<main>
-<section class="shell hero">
+<main id="storefront-content">
+<section class="shell hero" data-store-section="hero">
 <div class="hero-copy">
 <p class="eyebrow">MAQUILLAJE Y BELLEZA</p>
-<h1>Un detalle que <em>hace brillar.</em></h1>
-<p>Descubre el maquillaje ideal para resaltar tu belleza. Encuentra tus favoritos y boxes para regalar.</p>
+<h1><span id="store-title">Un detalle que</span> <em id="store-accent">hace brillar.</em></h1>
+<p id="store-description">Descubre el maquillaje ideal para resaltar tu belleza. Encuentra tus favoritos y boxes para regalar.</p>
 <div class="hero-actions"><a class="button" href="#catalogo" data-category="Todo">Explorar catálogo</a><a class="hero-link" href="#catalogo" data-category="Boxes">Ver boxes ↗</a></div>
 </div>
-<div class="hero-art" role="img" aria-label="Box de maquillaje Brisha Glam"></div>
+<div class="hero-art" id="store-media"><div class="store-original-art" role="img" aria-label="Box de maquillaje Brisha Glam"></div></div>
 </section>
-<section class="shell collections" aria-labelledby="collections-title">
+<section class="shell collections" data-store-section="collections" aria-labelledby="collections-title">
 <h2 id="collections-title">Compra por categoría</h2>
 <div class="collection-grid">
 <a href="#catalogo" data-category="Boxes"><strong>Boxes</strong><span>Detalles para regalar</span></a>
@@ -26,7 +26,7 @@
 <a href="#catalogo" data-category="Accesorios"><strong>Accesorios</strong><span>Brochas, esponjas y más</span></a>
 </div>
 </section>
-<section class="shell catalog" id="catalogo" tabindex="-1">
+<section class="shell catalog" data-store-section="catalog" id="catalogo" tabindex="-1">
 <div class="catalog-head"><h2>Catálogo</h2><div class="catalog-controls"><label class="search">Buscar productos<input type="search" id="search" placeholder="Ej. perfume o box"></label><label>Ordenar<select id="sort"><option value="recent">Más recientes</option><option value="low">Menor precio</option><option value="high">Mayor precio</option></select></label></div></div>
 <div class="filters" id="filters" aria-label="Categorías"></div>
 <p id="catalog-status" class="store-status" role="status">Cargando catálogo…</p>
@@ -34,7 +34,7 @@
 <button type="button" id="retry-catalog" class="quiet" hidden>Volver a cargar</button>
 <div id="products" class="grid"></div>
 </section>
-<section class="shell store-shipping" id="envios" tabindex="-1">
+<section class="shell store-shipping" data-store-section="shipping" id="envios" tabindex="-1">
 <div><h2>Envíos a todo el Perú</h2><p>Agrega tus productos a la bolsa y registra tu pedido. Coordinaremos contigo el pago y la entrega.</p></div>
 <a href="/cuenta" class="quiet">Ir a Mi cuenta ↗</a>
 </section>

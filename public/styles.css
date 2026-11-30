@@ -245,3 +245,11 @@ form:not([method=dialog]){display:grid;gap:14px}label{display:grid;gap:5px;font-
 .storefront .collection-grid a:focus-visible {
   box-shadow: inset 0 1px 0 #fff, 0 4px 15px #9e45712b;
 }
+
+.storefront .hero-art > img,
+.storefront .hero-art > video { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.storefront .hero-art > video { object-fit: contain; background: var(--wine); z-index: 1; }
+@media (min-width: 681px) {
+  .storefront .store-media-left .hero-art { grid-column: 1; grid-row: 1; }
+  .storefront .store-media-left .hero-copy { grid-column: 2; grid-row: 1; }
+}
