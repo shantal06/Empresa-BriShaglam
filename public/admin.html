@@ -4,13 +4,6 @@
 <body class="staff-page"><header class="top"><div class="shell nav"><a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Brisha Glam" width="64" height="64"></a><a href="/">Ver tienda ↗</a></div></header>
 <main class="shell panel"><div class="catalog-head"><h1>Acceso del personal</h1><button id="logout" class="quiet" hidden>Cerrar sesión</button></div><p role="status" id="status"></p>
 <form id="login" class="surface narrow" hidden><label>Correo o usuario <input name="username" autocomplete="username" maxlength="254" required></label><label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label><button class="button">Ingresar</button></form>
-<details id="staff-recovery" class="surface narrow orders" hidden>
-<summary>Olvidé mi contraseña</summary>
-<p><strong>Jefatura en Vercel.</strong> Actualiza <code>ADMIN_PASSWORD</code> en las variables de entorno de Production y vuelve a desplegar.</p>
-<p><strong>Jefatura en VS Code.</strong> En VS Code, detén la tienda con Ctrl + C. Ejecuta este comando, escribe una clave nueva de 12 a 128 caracteres cuando aparezca la pregunta y luego ejecuta <code>npm start</code>.</p>
-<p><code>$env:ADMIN_PASSWORD = Read-Host "Nueva contraseña" -MaskInput</code></p>
-<p><strong>Administración y ventas.</strong> Pide a la jefatura que cambie tu clave desde la sección Personal.</p>
-</details>
 <div id="admin" hidden>
 <div class="dashboard-layout">
 <aside class="dashboard-sidebar">

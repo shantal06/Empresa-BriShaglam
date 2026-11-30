@@ -137,7 +137,6 @@ async function request(path, method = 'GET', data) {
 }
 function showPanel(active) {
   login.hidden = active;
-  get('staff-recovery').hidden = active;
   get('admin').hidden = !active;
   get('logout').hidden = !active;
   if (!active) {

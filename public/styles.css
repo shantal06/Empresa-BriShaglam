@@ -283,7 +283,7 @@ form:not([method=dialog]){display:grid;gap:14px}label{display:grid;gap:5px;font-
 
 .staff-page .panel:has(#admin[hidden]) { width: min(520px, calc(100% - 28px)); }
 .staff-page .panel:has(#admin[hidden]) > .catalog-head { justify-content: center; align-items: center; text-align: center; }
-.staff-page #login, .staff-page #staff-recovery { max-width: none; }
+.staff-page #login { max-width: none; }
 .staff-page .panel:has(#admin[hidden]) > [role="status"] { text-align: center; }
 
 .store-whatsapp {
