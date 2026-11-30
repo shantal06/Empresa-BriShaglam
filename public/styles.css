@@ -285,3 +285,24 @@ form:not([method=dialog]){display:grid;gap:14px}label{display:grid;gap:5px;font-
 .staff-page .panel:has(#admin[hidden]) > .catalog-head { justify-content: center; align-items: center; text-align: center; }
 .staff-page #login, .staff-page #staff-recovery { max-width: none; }
 .staff-page .panel:has(#admin[hidden]) > [role="status"] { text-align: center; }
+
+.store-whatsapp {
+  position: fixed;
+  z-index: 5;
+  inset-inline-end: 1rem;
+  bottom: 4.25rem;
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  max-width: calc(100% - 2rem);
+  padding: .65rem .9rem;
+  border-radius: 50px;
+  background: #16583b;
+  color: white;
+  font-size: .85rem;
+  font-weight: 650;
+  box-shadow: 0 6px 18px #16352533;
+}
+.store-whatsapp:hover { background: #10442d; }
+.store-whatsapp-platform { font-weight: 400; }
+.storefront:has(#assistant-toggle[aria-expanded="true"]) .store-whatsapp { display: none; }

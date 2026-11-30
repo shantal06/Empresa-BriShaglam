@@ -71,7 +71,7 @@ async function loadStorefront() {
   storefrontStatus.textContent = 'Cargando portada…';
   try {
     const settings = await request('storefront');
-    for (const key of ['title', 'accent', 'description', 'image', 'video', 'layout', 'promoTitle', 'promoImage', 'promoVideo']) {
+    for (const key of ['title', 'accent', 'description', 'image', 'video', 'layout', 'promoTitle', 'promoImage', 'promoVideo', 'whatsapp']) {
       storefrontForm.elements[key].value = settings[key];
     }
     storefrontForm.elements.promoEnabled.checked = settings.promoEnabled;

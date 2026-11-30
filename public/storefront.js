@@ -2,6 +2,11 @@ async function applyStorefrontSettings() {
   const response = await fetch('/api/storefront');
   if (!response.ok) return;
   const settings = await response.json();
+  if (settings.whatsapp) {
+    const contact = document.getElementById('store-whatsapp');
+    contact.href = 'https://wa.me/' + settings.whatsapp + '?text=' + encodeURIComponent('Hola, quisiera hablar con una asesora de Brisha Glam.');
+    contact.hidden = false;
+  }
   const main = document.getElementById('storefront-content');
   const sections = new Map([...main.children].map(section => [section.dataset.storeSection, section]));
   if (settings.order.some((key, index) => main.children[index]?.dataset.storeSection !== key)) {

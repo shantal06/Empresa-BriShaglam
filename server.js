@@ -199,7 +199,7 @@ const storefrontSections = ['hero', 'collections', 'catalog', 'shipping'];
 const storefrontDefaults = {
   title: 'Un detalle que', accent: 'hace brillar.',
   description: 'Descubre el maquillaje ideal para resaltar tu belleza. Encuentra tus favoritos y boxes para regalar.',
-  image: '', video: '', promoTitle: '', promoImage: '', promoVideo: '', promoEnabled: false, layout: 'right', order: storefrontSections
+  image: '', video: '', promoTitle: '', promoImage: '', promoVideo: '', promoEnabled: false, whatsapp: '', layout: 'right', order: storefrontSections
 };
 async function storefrontSettings() {
   const row = await db.prepare("SELECT value FROM shop_settings WHERE key = 'storefront'").get();
@@ -325,7 +325,10 @@ export async function handler(req, res) {
             order.length !== storefrontSections.length || new Set(order).size !== storefrontSections.length ||
             !order.every(section => storefrontSections.includes(section))) fail('Revisa el título y el orden de las secciones.');
         const settings = { title, accent, description, layout, order, image: storefrontMedia(input.image), video: storefrontMedia(input.video) };
+        const whatsapp = input.whatsapp === undefined ? storefrontDefaults.whatsapp : clean(input.whatsapp, 40).replace(/[\s()+-]/g, '');
+        if (whatsapp && !/^[1-9]\d{7,14}$/.test(whatsapp)) fail('Ingresa el número de WhatsApp con código de país.');
         Object.assign(settings, {
+          whatsapp,
           promoTitle: clean(input.promoTitle, 100),
           promoImage: storefrontMedia(input.promoImage),
           promoVideo: storefrontMedia(input.promoVideo),
