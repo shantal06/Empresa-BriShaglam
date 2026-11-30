@@ -17,6 +17,7 @@ function selectSection(section) {
   if (section === 'customers') {
     loadCustomers().catch(error => { status.textContent = error.message; });
   }
+  if (section === 'staff') loadStaff().catch(error => { status.textContent = error.message; });
   if (section === 'investments') loadInvestments().catch(error => { status.textContent = error.message; });
   if (section === 'sales') {
     loadSales().catch(error => { status.textContent = error.message; });
@@ -422,7 +423,6 @@ async function loadStaff() {
 async function load() {
   const user = await request('admin/me');
   const canManageInventory = ['boss', 'admin'].includes(user.role);
-  const [orders, products] = await Promise.all([request('admin/orders'), canManageInventory ? request('admin/products') : []]);
   get('staff-session').textContent = user.name + ' · ' + roleNames[user.role];
   for (const button of navigation) {
     const section = button.dataset.section;
@@ -433,10 +433,10 @@ async function load() {
   }
   get('dashboard-power-bi').hidden = user.role !== 'boss';
   get('dashboard-sales-metrics').hidden = user.role !== 'boss';
-  selectSection(activeSection);
-  if (canManageInventory) renderSummary(orders, products);
-  if (user.role === 'boss') await loadStaff();
   showPanel(true);
+  selectSection(activeSection);
+  const [orders, products] = await Promise.all([request('admin/orders'), canManageInventory ? request('admin/products') : []]);
+  if (canManageInventory) renderSummary(orders, products);
   get('inventory').replaceChildren(...products.map(product => {
     const row = node('div', '', 'row');
     const title = node('div', '');
@@ -581,6 +581,6 @@ form.onsubmit = async event => {
   finally { button.disabled = false; }
 };
 load().catch(error => {
-  showPanel(false);
+  if (get('admin').hidden) showPanel(false);
   if (error.status !== 401) status.textContent = error.message;
 });

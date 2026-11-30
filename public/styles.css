@@ -274,3 +274,9 @@ form:not([method=dialog]){display:grid;gap:14px}label{display:grid;gap:5px;font-
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.shell.account-page{width:min(520px,calc(100% - 28px))}
+.account-page h1,.account-page > [role="status"]{text-align:center}
+.account-page .narrow{max-width:none}
+.account-page .account-options{justify-content:center}
+.account-page #account-profile{overflow-wrap:anywhere}
