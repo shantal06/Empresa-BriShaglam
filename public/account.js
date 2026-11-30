@@ -22,7 +22,7 @@ function select(view) {
 function receiptForm(order) {
   const form = document.createElement('form');
   const label = document.createElement('label');
-  label.textContent = 'Captura de pago (JPG o PNG, hasta 5 MB)';
+  label.textContent = 'Captura de pago (JPG o PNG, hasta 4 MB)';
   const file = document.createElement('input');
   file.type = 'file';
   file.accept = 'image/jpeg,image/png';
@@ -37,8 +37,8 @@ function receiptForm(order) {
   form.onsubmit = async event => {
     event.preventDefault();
     const image = file.files[0];
-    if (!image || image.size > 5 * 1024 * 1024) {
-      feedback.textContent = 'Selecciona una imagen de hasta 5 MB.';
+    if (!image || image.size > 4 * 1024 * 1024) {
+      feedback.textContent = 'Selecciona una imagen de hasta 4 MB.';
       return;
     }
     button.disabled = true;

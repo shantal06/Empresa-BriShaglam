@@ -53,4 +53,11 @@ Ejecuta `npm test` antes de publicar. Consulta [CALIDAD.md](CALIDAD.md) para el 
 
 Configura `YAPE_NUMBER`, `BCP_ACCOUNT` y `BCP_CCI` en el entorno del servidor. Para mostrar el QR original de Yape configura `YAPE_QR_PATH` con la ruta al PNG (hasta 2 MB). Jefatura y administración confirman el pago desde Pedidos. La tienda guarda el método y muestra el estado de confirmación en Mis pedidos. El pago se realiza fuera de la tienda. Sin métodos configurados, el pedido sigue disponible para coordinación manual.
 
-Para Yape y BCP, las clientas inician sesión antes de hacer el pedido. Desde **Mi cuenta → Mis pedidos** pueden subir una captura JPG o PNG de hasta 5 MB. En **Pedidos**, jefatura y administración pueden abrir el comprobante y confirmar el pago después de verificar el abono. Los comprobantes quedan en la base de datos de la tienda.
+Para Yape y BCP, las clientas inician sesión antes de hacer el pedido. Desde **Mi cuenta → Mis pedidos** pueden subir una captura JPG o PNG de hasta 4 MB. En **Pedidos**, jefatura y administración pueden abrir el comprobante y confirmar el pago después de verificar el abono. Los comprobantes quedan en la base de datos de la tienda.
+
+
+## Vercel y Neon
+
+Vercel requiere Node.js 24 y `DATABASE_URL` de una base Neon configurada con el esquema en `postgres.sql`. Define también `ADMIN_EMAIL` y tu propia `ADMIN_PASSWORD` en las variables privadas de Vercel. Los accesos existentes siguen gestionados por Brisha Glam. El servidor local sigue usando SQLite cuando no se define `DATABASE_URL`.
+
+La base de Vercel empieza vacía. Copiar los registros existentes requiere el archivo SQLite de la instalación local. Conserva una copia antes de trasladar los datos.
