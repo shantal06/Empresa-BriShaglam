@@ -1,0 +1,26 @@
+name: Validate Brisha.Glam
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/brisha-glam-servicios]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node --check server.js
+      - run: node --check service-platform.js
+      - run: node --check customer.js
+      - run: node --check public/home.js
+      - run: node --check public/reservar.js
+      - run: node --check public/empleado.js
+      - run: node --check public/gestion-servicios.js
+      - run: npm test
