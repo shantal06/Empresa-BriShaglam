@@ -1,4 +1,5 @@
 import { requestAddress } from './request-address.js';
+import { createServicePlatform } from './service-platform.js';
 import { postgresDatabase, sqliteDatabase } from './database.js';
 import { createCustomerHandler, customerSession } from './customer.js';
 import { createServer } from 'node:http';
@@ -194,7 +195,7 @@ const powerBiUrl = powerBiEmbedUrl(process.env.POWER_BI_EMBED_URL);
 if (process.env.POWER_BI_EMBED_URL && !powerBiUrl) {
   console.warn('POWER_BI_EMBED_URL debe ser el enlace de inserción segura de Power BI.');
 }
-const contentPolicy = "default-src 'self'; img-src 'self' https:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const contentPolicy = "default-src 'self'; img-src 'self' https:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const storefrontSections = ['hero', 'collections', 'catalog', 'shipping'];
 const storefrontDefaults = {
   title: 'Un detalle que', accent: 'hace brillar.',
@@ -214,7 +215,8 @@ function storefrontMedia(input) {
 }
 
 const handleCustomer = createCustomerHandler(db, body, fail);
-const files = new Map([['/storefront.js', ['storefront.js', 'text/javascript']],['/password-visibility.js', ['password-visibility.js', 'text/javascript']],['/cuenta', ['account.html', 'text/html']], ['/account.js', ['account.js', 'text/javascript']], ['/', ['index.html', 'text/html']], ['/admin', ['admin.html', 'text/html']], ['/styles.css', ['styles.css', 'text/css']], ['/shop.js', ['shop.js', 'text/javascript']], ['/admin.js', ['admin.js', 'text/javascript']], ['/hero.webp', ['hero.webp', 'image/webp']], ['/logo.webp', ['logo.webp', 'image/webp']], ['/assistant.js', ['assistant.js', 'text/javascript']]]);
+const servicePlatform = await createServicePlatform(db);
+const files = new Map([['/storefront.js', ['storefront.js', 'text/javascript']],['/password-visibility.js', ['password-visibility.js', 'text/javascript']],['/cuenta', ['account.html', 'text/html']], ['/account.js', ['account.js', 'text/javascript']], ['/', ['index.html', 'text/html']], ['/admin', ['admin.html', 'text/html']], ['/styles.css', ['styles.css', 'text/css']], ['/shop.js', ['shop.js', 'text/javascript']], ['/admin.js', ['admin.js', 'text/javascript']], ['/hero.webp', ['hero.webp', 'image/webp']], ['/logo.webp', ['logo.webp', 'image/webp']], ['/assistant.js', ['assistant.js', 'text/javascript']], ['/reservar', ['reservar.html', 'text/html']], ['/empleado', ['empleado.html', 'text/html']], ['/empleado/activar', ['empleado.html', 'text/html']], ['/empleado/restablecer', ['empleado.html', 'text/html']], ['/gestion-servicios', ['gestion-servicios.html', 'text/html']], ['/home.js', ['home.js', 'text/javascript']], ['/reservar.js', ['reservar.js', 'text/javascript']], ['/empleado.js', ['empleado.js', 'text/javascript']], ['/gestion-servicios.js', ['gestion-servicios.js', 'text/javascript']], ['/reservar-page.css', ['reservar-page.css', 'text/css']], ['/empleado-page.css', ['empleado-page.css', 'text/css']], ['/gestion-servicios-page.css', ['gestion-servicios-page.css', 'text/css']]]);
 export async function handler(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Security-Policy', contentPolicy);
@@ -264,6 +266,8 @@ export async function handler(req, res) {
       if (!saved.changes) fail('El pago ya fue confirmado.', 409);
       return json({ ok: true });
     }
+    const serviceResponse = await servicePlatform.publicHandler(path, req, res, json);
+    if (serviceResponse !== false && serviceResponse !== undefined) return serviceResponse;
     if (path.startsWith('/api/customer/')) return await handleCustomer(path, req, res, json);
     if (method === 'GET' && path === '/api/products') return json(await products());
     if (method === 'GET' && path === '/api/storefront') return json(await storefrontSettings());
@@ -314,6 +318,8 @@ export async function handler(req, res) {
         ? password && boss
         : session && await db.prepare('SELECT username, name, role FROM staff WHERE username = ? AND active = 1').get(session.username);
       if (!user) fail('Inicia sesión.', 401);
+      const serviceAdminResponse = await servicePlatform.adminHandler(path, req, res, json, user);
+      if (serviceAdminResponse !== false && serviceAdminResponse !== undefined) return serviceAdminResponse;
       if (method === 'PUT' && path === '/api/admin/storefront') {
         if (!['boss', 'admin'].includes(user.role)) fail('Tu cuenta no puede editar la tienda.', 403);
         const input = await body(req);
