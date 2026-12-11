@@ -1,4 +1,5 @@
 import { requestAddress } from './request-address.js';
+import { createServicePlatform } from './service-platform.js';
 import { postgresDatabase, sqliteDatabase } from './database.js';
 import { createCustomerHandler, customerSession } from './customer.js';
 import { createServer } from 'node:http';
@@ -214,6 +215,7 @@ function storefrontMedia(input) {
 }
 
 const handleCustomer = createCustomerHandler(db, body, fail);
+const servicePlatform = await createServicePlatform(db);
 const files = new Map([['/storefront.js', ['storefront.js', 'text/javascript']],['/password-visibility.js', ['password-visibility.js', 'text/javascript']],['/cuenta', ['account.html', 'text/html']], ['/account.js', ['account.js', 'text/javascript']], ['/', ['index.html', 'text/html']], ['/admin', ['admin.html', 'text/html']], ['/styles.css', ['styles.css', 'text/css']], ['/shop.js', ['shop.js', 'text/javascript']], ['/admin.js', ['admin.js', 'text/javascript']], ['/hero.webp', ['hero.webp', 'image/webp']], ['/logo.webp', ['logo.webp', 'image/webp']], ['/assistant.js', ['assistant.js', 'text/javascript']]]);
 export async function handler(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -264,6 +266,8 @@ export async function handler(req, res) {
       if (!saved.changes) fail('El pago ya fue confirmado.', 409);
       return json({ ok: true });
     }
+    const serviceResponse = await servicePlatform.publicHandler(path, req, res, json);
+    if (serviceResponse !== false && serviceResponse !== undefined) return serviceResponse;
     if (path.startsWith('/api/customer/')) return await handleCustomer(path, req, res, json);
     if (method === 'GET' && path === '/api/products') return json(await products());
     if (method === 'GET' && path === '/api/storefront') return json(await storefrontSettings());
