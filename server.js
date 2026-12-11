@@ -318,6 +318,8 @@ export async function handler(req, res) {
         ? password && boss
         : session && await db.prepare('SELECT username, name, role FROM staff WHERE username = ? AND active = 1').get(session.username);
       if (!user) fail('Inicia sesión.', 401);
+      const serviceAdminResponse = await servicePlatform.adminHandler(path, req, res, json, user);
+      if (serviceAdminResponse !== false && serviceAdminResponse !== undefined) return serviceAdminResponse;
       if (method === 'PUT' && path === '/api/admin/storefront') {
         if (!['boss', 'admin'].includes(user.role)) fail('Tu cuenta no puede editar la tienda.', 403);
         const input = await body(req);
