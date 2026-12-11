@@ -132,6 +132,19 @@ export async function createServicePlatform(db) {
       await sendMail(customer.email, 'Solicitud de cita · Brisha.Glam', `Hola ${customer.name}, recibimos tu solicitud para ${service.name} el ${when}. Código: ${id}. Te avisaremos cuando sea confirmada.`, `<p>Hola ${customer.name},</p><p>Recibimos tu solicitud para <b>${service.name}</b> el ${when}.</p><p>Código: <b>${id}</b>. Te avisaremos cuando sea confirmada.</p>`);
       return json({ id, status:'pendiente' }, 201);
     }
+    if (method === 'PATCH' && path.startsWith('/api/customer/appointments/')) {
+      const customer = await customerSession(db, req);
+      if (!customer) fail('Inicia sesión.',401);
+      const id = path.split('/').pop();
+      const result = await db.prepare("UPDATE appointments SET status='cancelada' WHERE id=? AND customer_id=? AND status IN ('pendiente','confirmada') AND starts_at>?").run(id,customer.id,new Date().toISOString());
+      if (!result.changes) fail('No se pudo cancelar: revisa si la cita existe o ya pasó.',409);
+      const record = await db.prepare('SELECT s.name AS service_name,a.starts_at FROM appointments a JOIN services s ON s.id=a.service_id WHERE a.id=?').get(id);
+      if (record) {
+        const when = new Date(record.starts_at).toLocaleString('es-PE',{dateStyle:'long',timeStyle:'short',timeZone:'America/Lima'});
+        await sendMail(customer.email,'Cancelación de cita · Brisha.Glam',`Tu cita de ${record.service_name} del ${when} fue cancelada.`,`<p>Tu cita de <b>${record.service_name}</b> del ${when} fue cancelada.</p>`);
+      }
+      return json({ok:true});
+    }
     if (method === 'GET' && path === '/api/customer/appointments') {
       const customer = await customerSession(db, req);
       if (!customer) fail('Inicia sesión.', 401);
