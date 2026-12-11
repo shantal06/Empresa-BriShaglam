@@ -1,5 +1,6 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { customerSession } from './customer.js';
+async function body(req) { const chunks=[]; let size=0; for await (const chunk of req) { size+=chunk.length; if(size>30000) throw Object.assign(new Error('Solicitud demasiado grande.'),{status:413}); chunks.push(chunk); } try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw Object.assign(new Error('Solicitud JSON inválida.'),{status:400}); } }
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const token = () => randomBytes(32).toString('hex');
