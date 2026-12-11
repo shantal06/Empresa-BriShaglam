@@ -111,6 +111,7 @@ export async function createServicePlatform(db) {
     if (method === 'POST' && path === '/api/appointments') {
       const customer = await customerSession(db, req);
       if (!customer) fail('Inicia sesión como cliente para reservar.', 401);
+      if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS || !process.env.SITE_URL) fail('El correo aún no está configurado por administración.',503);
       const input = await body(req);
       const service = await db.prepare('SELECT * FROM services WHERE id=? AND active=1').get(clean(input.serviceId, 80));
       if (!service) fail('El servicio ya no está disponible.', 404);
@@ -167,7 +168,7 @@ export async function createServicePlatform(db) {
       if (!employee) fail('Inicia sesión.',401);
       return json(await db.prepare(`SELECT a.id,a.starts_at,a.ends_at,a.status,a.modality,a.address,a.notes,c.name AS customer_name,c.email AS customer_email,c.phone AS customer_phone,s.name AS service_name
         FROM appointments a JOIN customers c ON c.id=a.customer_id JOIN services s ON s.id=a.service_id
-        WHERE a.starts_at >= ? ORDER BY a.starts_at`).all(new Date(Date.now()-86400000).toISOString()));
+        WHERE a.employee_id=? AND a.starts_at >= ? ORDER BY a.starts_at`).all(employee.id,new Date(Date.now()-86400000).toISOString()));
     }
     if (method === 'PATCH' && path.startsWith('/api/employee/appointments/')) {
       const employee = await employeeSession(req);
@@ -175,7 +176,7 @@ export async function createServicePlatform(db) {
       const id = path.split('/').pop();
       const input = await body(req);
       if (!['atendida','cancelada'].includes(input.status)) fail('Estado no válido.');
-      const result = await db.prepare("UPDATE appointments SET status=? WHERE id=? AND status IN ('pendiente','confirmada')").run(input.status,id);
+      const result = await db.prepare("UPDATE appointments SET status=? WHERE id=? AND employee_id=? AND status IN ('pendiente','confirmada')").run(input.status,id,employee.id);
       if (!result.changes) fail('Cita no encontrada o ya finalizada.',404);
       return json({ok:true});
     }
@@ -254,14 +255,14 @@ export async function createServicePlatform(db) {
       return json({ok:true});
     }
     if (path === '/api/admin/appointments' && method === 'GET') {
-      return json(await db.prepare(`SELECT a.id,a.starts_at,a.ends_at,a.status,a.modality,a.address,a.notes,c.name AS customer_name,c.email AS customer_email,c.phone,s.name AS service_name,s.price,e.name AS employee_name
+      return json(await db.prepare(`SELECT a.id,a.starts_at,a.ends_at,a.status,a.modality,a.address,a.notes,c.name AS customer_name,c.email AS customer_email,c.phone AS customer_phone,s.name AS service_name,s.price,e.name AS employee_name
         FROM appointments a JOIN customers c ON c.id=a.customer_id JOIN services s ON s.id=a.service_id LEFT JOIN service_employees e ON e.id=a.employee_id ORDER BY a.starts_at DESC`).all());
     }
     const appointmentMatch = path.match(/^\/api\/admin\/appointments\/([A-Fa-f0-9]+)$/);
     if (appointmentMatch && method === 'PATCH') {
       const input = await body(req);
       if (!['confirmada','cancelada','rechazada'].includes(input.status)) fail('Estado no válido.');
-      const result = await db.prepare('UPDATE appointments SET status=? WHERE id=?').run(input.status,appointmentMatch[1]);
+      if (input.employeeId !== undefined && input.employeeId !== null) {\n        const assigned = await db.prepare('SELECT id FROM service_employees WHERE id=? AND active=1').get(clean(input.employeeId,80));\n        if (!assigned) fail('Selecciona una persona del equipo activa.');\n      }\n      const result = await db.prepare('UPDATE appointments SET status=?, employee_id=COALESCE(?,employee_id) WHERE id=?').run(input.status,input.employeeId===undefined?null:input.employeeId,appointmentMatch[1]);
       if (!result.changes) fail('Cita no encontrada.',404);
       const record = await db.prepare('SELECT c.email,c.name,s.name AS service_name,a.starts_at FROM appointments a JOIN customers c ON c.id=a.customer_id JOIN services s ON s.id=a.service_id WHERE a.id=?').get(appointmentMatch[1]);
       if (record) {
