@@ -68,6 +68,20 @@ export async function createServicePlatform(db) {
       JOIN service_sessions s ON s.employee_id=e.id
       WHERE s.token_hash=? AND s.expires>?`).get(hash(raw), Date.now());
   }
+  async function activateEmployee(req, json) {
+    const input = await body(req);
+    if (typeof input.password !== 'string' || input.password.length < 12 || input.password.length > 128) fail('Usa una contraseña de 12 a 128 caracteres.');
+    const raw = clean(input.token,128);
+    const invite = await db.prepare('SELECT employee_id FROM service_invites WHERE token_hash=? AND expires>? AND used=0').get(hash(raw),Date.now());
+    if (!invite) fail('La invitación venció o ya fue utilizada.',410);
+    const salt = randomBytes(16).toString('hex');
+    await db.transaction(async()=>{
+      const updated = await db.prepare('UPDATE service_invites SET used=1 WHERE token_hash=? AND used=0').run(hash(raw));
+      if (!updated.changes) fail('La invitación ya fue utilizada.',410);
+      await db.prepare('UPDATE service_employees SET salt=?,secret=? WHERE id=?').run(salt,passwordHash(input.password,salt),invite.employee_id);
+    });
+    return json({ok:true});
+  }
   async function publicHandler(path, req, res, json) {
     const { method } = req;
     if (method === 'GET' && path === '/api/services') {
