@@ -63,13 +63,6 @@
     <section class="section contact-section" id="contacto"><div class="contact-copy"><span class="eyebrow dark">ESTAMOS PARA TI</span><h2>¿Lista para tu<br><em>momento Brisha?</em></h2><p>Escríbenos para consultar servicios, disponibilidad y novedades. Pronto podrás gestionar tus citas directamente desde la web.</p></div><div class="contact-panel"><div class="contact-line"><span>✧</span><div><small>CONSULTAS Y RESERVAS</small><b>Conversemos sobre lo que necesitas.</b></div></div><a class="contact-button" href="/reservar">Reservar una cita <span>↗</span></a><p class="contact-hint">Para reservar, crea tu cuenta de clienta e inicia sesión. El equipo podrá gestionar tus citas desde su panel.</p></div></section>
   </main>
   <footer class="site-footer"><a class="brand footer-brand" href="#inicio"><img src="/logo.webp" alt=""><span>Brisha<span class="brand-dot">.</span>Glam</span></a><p>Tu esencia merece brillar. <span>✧</span></p><small>© <span id="year"></span> Brisha.Glam · Todos los derechos reservados.</small></footer>
-  <script>
-    const toggle=document.getElementById('menuToggle'),nav=document.getElementById('mainNav');
-    toggle.addEventListener('click',()=>{const open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'×':'☰';});
-    nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.textContent='☰';}));
-    document.getElementById('year').textContent=new Date().getFullYear();
-    const reveal=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');reveal.unobserve(e.target);}}),{threshold:.12});
-    document.querySelectorAll('.service-card,.gallery-tile,.promo-card,.about-copy,.contact-panel').forEach(el=>{el.classList.add('reveal');reveal.observe(el);});
-  </script>
+  <script src="/home.js" defer></script>
 </body>
 </html>
