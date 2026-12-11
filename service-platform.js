@@ -262,7 +262,11 @@ export async function createServicePlatform(db) {
     if (appointmentMatch && method === 'PATCH') {
       const input = await body(req);
       if (!['confirmada','cancelada','rechazada'].includes(input.status)) fail('Estado no válido.');
-      if (input.employeeId !== undefined && input.employeeId !== null) {\n        const assigned = await db.prepare('SELECT id FROM service_employees WHERE id=? AND active=1').get(clean(input.employeeId,80));\n        if (!assigned) fail('Selecciona una persona del equipo activa.');\n      }\n      const result = await db.prepare('UPDATE appointments SET status=?, employee_id=COALESCE(?,employee_id) WHERE id=?').run(input.status,input.employeeId===undefined?null:input.employeeId,appointmentMatch[1]);
+      if (input.employeeId !== undefined && input.employeeId !== null) {
+        const assigned = await db.prepare('SELECT id FROM service_employees WHERE id=? AND active=1').get(clean(input.employeeId,80));
+        if (!assigned) fail('Selecciona una persona del equipo activa.');
+      }
+      const result = await db.prepare('UPDATE appointments SET status=?, employee_id=COALESCE(?,employee_id) WHERE id=?').run(input.status,input.employeeId===undefined?null:input.employeeId,appointmentMatch[1]);
       if (!result.changes) fail('Cita no encontrada.',404);
       const record = await db.prepare('SELECT c.email,c.name,s.name AS service_name,a.starts_at FROM appointments a JOIN customers c ON c.id=a.customer_id JOIN services s ON s.id=a.service_id WHERE a.id=?').get(appointmentMatch[1]);
       if (record) {
