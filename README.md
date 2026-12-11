@@ -65,3 +65,37 @@ La base de Vercel empieza vacía. Copiar los registros existentes requiere el ar
 ## Inversiones
 
 Jefatura registra y edita inversiones por fecha y categoría. Reportes de ventas compara las ventas con las inversiones del periodo.
+
+
+## Nueva plataforma de servicios y reservas
+
+La rama de trabajo `feature/brisha-glam-servicios` incorpora la primera versión del sitio de servicios y el módulo de citas. Rutas disponibles en esa rama:
+
+- `/`: página pública Brisha.Glam.
+- `/reservar`: inicio de sesión de clienta y solicitud de cita.
+- `/empleado`: acceso del equipo y agenda de citas asignadas.
+- `/gestion-servicios`: administración de servicios, invitaciones, citas y reportes (requiere sesión de jefatura o administración).
+- `/admin`: panel general; contiene el acceso a Servicios y citas.
+
+### Correo SMTP requerido
+
+Para enviar invitaciones, enlaces de recuperación de empleados y avisos de citas, configura estas variables privadas en el entorno de ejecución (no las publiques en GitHub):
+
+- `SITE_URL`: URL pública completa, por ejemplo `https://tu-dominio.vercel.app`.
+- `SMTP_HOST`: servidor SMTP de tu proveedor. Para Gmail: `smtp.gmail.com`.
+- `SMTP_PORT`: `587` (STARTTLS) o `465` (TLS).
+- `SMTP_USER`: correo remitente.
+- `SMTP_PASS`: contraseña de aplicación de Gmail, no la contraseña normal.
+- `SMTP_FROM`: opcional; nombre y dirección del remitente.
+
+En Gmail, activa la verificación en dos pasos y crea una contraseña de aplicación desde la configuración de seguridad de tu cuenta. Guarda esa contraseña solo como `SMTP_PASS` en las variables de entorno de Vercel.
+
+### Datos de servicios y agenda
+
+El panel permite crear servicios con categoría, precio y duración; invitar a colaboradores por correo; asignar citas; confirmar/rechazar/cancelar y consultar un resumen de reservas e ingresos. El calendario inicial ofrece turnos de lunes a viernes de 09:00 a 19:00 y sábados hasta las 15:00, hora de Lima; domingos no disponibles. Esta disponibilidad inicial está definida en el servidor y todavía no tiene editor de horarios.
+
+La modalidad local o a domicilio se elige al reservar. Los precios se guardan como importes enteros en soles.
+
+### Estado de alcance
+
+La recuperación por enlace de 15 minutos y un solo uso está implementada para colaboradores. El registro actual de clientas conserva el flujo de cuenta que ya existía en la tienda; aún debe migrarse a verificación de correo y recuperación por enlace. La edición y cancelación de citas desde la cuenta de clienta, recordatorios automáticos, editor de horarios, y pruebas integrales del nuevo flujo están pendientes. Configurar SMTP, la base de datos PostgreSQL en Vercel y probar el envío real es obligatorio antes de abrir reservas al público.
