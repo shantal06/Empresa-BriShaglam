@@ -195,7 +195,7 @@ const powerBiUrl = powerBiEmbedUrl(process.env.POWER_BI_EMBED_URL);
 if (process.env.POWER_BI_EMBED_URL && !powerBiUrl) {
   console.warn('POWER_BI_EMBED_URL debe ser el enlace de inserción segura de Power BI.');
 }
-const contentPolicy = "default-src 'self'; img-src 'self' https:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const contentPolicy = "default-src 'self'; img-src 'self' https:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const storefrontSections = ['hero', 'collections', 'catalog', 'shipping'];
 const storefrontDefaults = {
   title: 'Un detalle que', accent: 'hace brillar.',
