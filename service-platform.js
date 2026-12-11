@@ -62,7 +62,7 @@ export async function createServicePlatform(db) {
     res.setHeader('Set-Cookie', `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`);
   }
   async function employeeSession(req) {
-    const raw = req.headers.cookie?.match(/(?:^|;\\s*)brisha_employee=([a-f0-9]{64})(?:;|$)/)?.[1];
+    const raw = req.headers.cookie?.match(/(?:^|;\s*)brisha_employee=([a-f0-9]{64})(?:;|$)/)?.[1];
     if (!raw) return null;
     return db.prepare(`SELECT e.id, e.name, e.email FROM service_employees e
       JOIN service_sessions s ON s.employee_id=e.id
@@ -158,7 +158,7 @@ export async function createServicePlatform(db) {
       return json(employee);
     }
     if (method === 'POST' && path === '/api/employee/logout') {
-      const raw = req.headers.cookie?.match(/(?:^|;\\s*)brisha_employee=([a-f0-9]{64})(?:;|$)/)?.[1];
+      const raw = req.headers.cookie?.match(/(?:^|;\s*)brisha_employee=([a-f0-9]{64})(?:;|$)/)?.[1];
       if (raw) await db.prepare('DELETE FROM service_sessions WHERE token_hash=?').run(hash(raw));
       cookie(res,'brisha_employee','',0);
       return json({ok:true});
