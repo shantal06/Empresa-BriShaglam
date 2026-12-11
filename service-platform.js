@@ -165,7 +165,7 @@ export async function createServicePlatform(db) {
     if (method === 'GET' && path === '/api/employee/appointments') {
       const employee = await employeeSession(req);
       if (!employee) fail('Inicia sesión.',401);
-      return json(await db.prepare(`SELECT a.id,a.starts_at,a.ends_at,a.status,a.modality,a.address,a.notes,c.name AS customer_name,c.email AS customer_email,c.phone,s.name AS service_name
+      return json(await db.prepare(`SELECT a.id,a.starts_at,a.ends_at,a.status,a.modality,a.address,a.notes,c.name AS customer_name,c.email AS customer_email,c.phone AS customer_phone,s.name AS service_name
         FROM appointments a JOIN customers c ON c.id=a.customer_id JOIN services s ON s.id=a.service_id
         WHERE a.starts_at >= ? ORDER BY a.starts_at`).all(new Date(Date.now()-86400000).toISOString()));
     }
